@@ -9,6 +9,7 @@ The easiest and most useful way to help: **teach Freedive how people actually ta
 3. Write Hinglish in Roman letters, lowercase, the way you'd type it on WhatsApp.
 4. Use `{app}`, `{query}` or `{text}` for the part that changes: `"{app} chalu karo"`.
 5. Add a line for it in `tests/test_rules.py` so it stays working.
+6. Run `python scripts/site/build_data.py` so the website's command box knows it too (a test checks this).
 6. Run `pytest` and open a pull request.
 
 You don't need every spelling. `freedive/normalize.py` already turns *khol do*, *open karo* and *kolo* into *kholo*. If a common spelling isn't handled, add it to `WORD_VARIANTS` or `PHRASE_VARIANTS` there.

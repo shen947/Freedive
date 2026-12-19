@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shen947.github.io/Freedive/sitemap.xml

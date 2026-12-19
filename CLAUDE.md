@@ -36,5 +36,6 @@ Real Windows behaviour is tested by the `windows-real` CI job (`scripts/windows-
 ## Conventions
 
 - Plain, specific user-facing messages; no exclamation marks.
-- New phrases need a test line in `tests/test_rules.py`.
+- New phrases need a test line in `tests/test_rules.py`, then `python scripts/site/build_data.py` to refresh the website data (`tests/test_site.py` checks it).
+- The website is `docs/` (GitHub Pages, plain HTML and CSS). Its copy must match the code like the other docs.
 - Commits end with `Co-Authored-By: Claude <noreply@anthropic.com>` when Claude helped.

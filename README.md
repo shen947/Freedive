@@ -5,7 +5,8 @@
 <p align="center">
   <b>Free, open source voice control for Windows.</b><br>
   Everyday commands run on your PC with no API key, no GPU and no subscription.<br>
-  An AI with your own key steps in only when you want it, and shows you its plan first.
+  An AI with your own key steps in only when you want it, and shows you its plan first.<br>
+  <a href="https://shen947.github.io/Freedive/">Try a command in your browser</a>
 </p>
 
 <p align="center">

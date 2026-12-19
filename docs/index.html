@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freedive: open-source offline voice control for Windows</title>
+<meta name="description" content="Control your Windows PC by voice or text. Free and open source, offline by default, no API key. Risky actions ask first. English and Hinglish built in.">
+<link rel="canonical" href="https://shen947.github.io/Freedive/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Freedive: talk to your PC, no gear needed">
+<meta property="og:description" content="Open-source voice and text control for Windows. Everyday commands run offline.">
+<meta property="og:url" content="https://shen947.github.io/Freedive/">
+<meta property="og:image" content="https://shen947.github.io/Freedive/img/social.png">
+<meta property="og:site_name" content="Freedive">
+<meta property="og:image:alt" content="Freedive: talk to your PC, no gear needed">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://shen947.github.io/Freedive/img/social.png">
+<meta name="theme-color" content="#0b0d14">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Freedive","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://shen947.github.io/Freedive/","codeRepository":"https://github.com/shen947/Freedive","description":"Open-source voice and text control for Windows. Everyday commands run offline with no API key.","inLanguage":["en","hi"],"softwareVersion":"0.2.0","author":{"@type":"Person","name":"Shubham Singh"}}
+</script>
+</head>
+<body>
+<a class="visually-hidden skip" href="#main">Skip to content</a>
+
+<header class="hero">
+  <nav class="nav container" aria-label="Main">
+    <a class="brand" href="./"><img src="img/logo.svg" alt="" width="32" height="32">freedive</a>
+    <ul>
+      <li><a href="#depths">How it works</a></li>
+      <li><a href="#languages">Languages</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a class="btn btn-quiet" href="https://github.com/shen947/Freedive">GitHub</a></li>
+    </ul>
+  </nav>
+
+  <div class="hero-body container">
+    <div>
+      <h1>Talk to your PC.<br>No gear needed.</h1>
+      <p class="lede">Open-source voice and text control for Windows that runs offline.</p>
+      <div class="install">
+        <code id="cmd">pip install "freedive[windows,voice] @ git+https://github.com/shen947/freedive"</code>
+        <button class="copy" type="button" data-copy="cmd">Copy</button>
+      </div>
+      <div class="hero-actions">
+        <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></span>
+        <span>hold to talk, or just type</span>
+      </div>
+    </div>
+
+    <form class="tryit" id="tryit" action="#" autocomplete="off">
+      <label for="said">Try a command. See how deep it goes.</label>
+      <div class="field"><span aria-hidden="true">&gt;</span><input id="said" name="said" type="text" placeholder="open chrome" maxlength="120" spellcheck="false" enterkeyhint="go"></div>
+      <div class="chips" role="group" aria-label="Examples"></div>
+      <div class="result" aria-live="polite">
+        <div class="result-line">
+          <span class="result-depth">5 m</span>
+          <p class="where" data-depth="surface">Runs offline, on your PC</p>
+          <ul class="steps"><li>Open an app, folder or website by name: “chrome”</li></ul>
+        </div>
+      </div>
+      <p class="note">Uses the real phrase list. Nothing runs here.</p>
+    </form>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section container" id="depths" aria-labelledby="depths-h">
+    <div class="dive">
+      <div class="stop">
+        <span class="depth">0 m</span>
+        <h2 id="depths-h">Most commands never leave the surface</h2>
+        <p class="intro">Each command goes only as deep as it must.</p>
+      </div>
+
+      <div class="levels">
+        <div class="level">
+          <span class="depth">5 m</span>
+          <div>
+            <h3>Phrases run offline</h3>
+            <p>Over 200 phrases match on your PC. No key, no account, no GPU.</p>
+          </div>
+          <div class="said"><code>open chrome</code><code>volume badhao</code><code>open notepad and type meeting notes</code></div>
+        </div>
+        <div class="level">
+          <span class="depth">20 m</span>
+          <div>
+            <h3>Your AI, only if you add one</h3>
+            <p>Unknown commands go to the model you chose, with your key. You approve its plan first.</p>
+          </div>
+          <div class="said"><code>rename every photo by date</code></div>
+        </div>
+        <div class="level">
+          <span class="depth ask">40 m</span>
+          <div>
+            <h3>Risky steps wait for you</h3>
+            <p>Sending, paying, deleting and shutting down need a typed yes.</p>
+          </div>
+          <div class="said"><code class="ask">shut down</code><code class="ask">close spotify</code></div>
+        </div>
+      </div>
+
+      <div class="replay">
+        <img src="img/demo.gif" alt="A terminal running Freedive: opening Notepad and typing meeting notes, turning the volume up in Hinglish, then asking before a shutdown and stopping when told no." width="960" height="540" loading="lazy">
+        <p>The replies shown are the Windows build’s own messages, replayed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="languages" aria-labelledby="lang-h">
+    <div class="dive">
+      <div class="stop">
+        <span class="depth">60 m</span>
+        <h2 id="lang-h">Say it the way you say it</h2>
+        <p class="intro">English comes first. Hinglish ships built in, in Roman or Devanagari script.</p>
+      </div>
+      <div class="pairs">
+        <div class="pair-head"><span>English</span><span>Hinglish</span></div>
+        <div class="pair"><span class="en">open chrome</span><span class="hi" lang="hi-Latn">chrome kholo</span></div>
+        <div class="pair"><span class="en">turn the volume down</span><span class="hi" lang="hi-Latn">volume thoda kam karo</span></div>
+        <div class="pair"><span class="en">the same, in Devanagari</span><span class="hi" lang="hi">क्रोम खोलो</span></div>
+      </div>
+      <div class="yaml">
+        <pre aria-label="A phrase pack that adds Spanish"><code><span class="k">volume_up</span>:
+  action: volume_up
+  es: [sube el volumen, más alto]</code></pre>
+        <p>Packs are plain YAML. Add your language in a few lines, and your phrases never override the built-in ones. <a href="https://github.com/shen947/Freedive/issues/new?template=phrase_request.yml">Request a phrase</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="privacy" aria-labelledby="privacy-h">
+    <div class="dive">
+      <div class="stop">
+        <span class="depth">80 m</span>
+        <h2 id="privacy-h">What leaves your PC</h2>
+        <p class="answer">Nothing, unless you add an AI.</p>
+      </div>
+      <div class="ledger">
+        <div>
+          <h3>Always stays</h3>
+          <ul>
+            <li>Your voice, transcribed locally</li>
+            <li>Screens, window titles, files</li>
+            <li>Passwords, codes, long numbers</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Sent only with an AI added</h3>
+          <ul>
+            <li>The words of an unmatched command</li>
+            <li>Freedive’s list of allowed actions</li>
+            <li>Nothing, with Ollama on your PC</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section container" id="install" aria-labelledby="install-h">
+    <div class="close">
+      <div>
+        <h2 id="install-h">Running in two minutes</h2>
+        <p class="intro">Windows 10 or 11 with Python 3.10 or newer. MIT licensed.</p>
+        <div class="links">
+          <a class="btn btn-primary" href="https://github.com/shen947/Freedive">Star it on GitHub</a>
+          <a class="btn btn-quiet" href="https://github.com/shen947/Freedive#readme">Read the guide</a>
+        </div>
+      </div>
+      <pre><code id="cmd2">pip install "freedive[windows,voice] @ git+https://github.com/shen947/freedive"
+freedive doctor
+freedive --voice --hotkey</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container foot">
+    <a class="brand" href="./"><img src="img/logo.svg" alt="" width="32" height="32">freedive</a>
+    <ul>
+      <li><a href="https://github.com/shen947/Freedive/blob/main/SECURITY.md">Security</a></li>
+      <li><a href="https://github.com/shen947/Freedive/blob/main/PRIVACY.md">Privacy</a></li>
+      <li><a href="https://github.com/shen947/Freedive/blob/main/CONTRIBUTING.md">Contributing</a></li>
+      <li><a href="https://github.com/shen947/Freedive/blob/main/LICENSE">MIT licence</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="try.js"></script>
+</body>
+</html>
