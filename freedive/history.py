@@ -16,24 +16,28 @@ MAX_LINES = 2000
 
 
 def _entry(outcome) -> dict:
+    said = outcome.utterance
+    planned = list(getattr(outcome, "planned", []) or [])
+    typed = any("text" in a.args for a in [s.action for s in outcome.steps] + planned)
+    private = bool(private_reason(said)) or any(
+        private_reason(v) for s in outcome.steps for v in s.action.args.values())
     steps = []
     for step in outcome.steps:
-        args = dict(step.action.args)
-        if "text" in args:
-            args["text"] = f"<{len(args['text'])} chars>"
+        args = {}
+        for key, value in step.action.args.items():
+            if key == "text" or (private and key != "app"):
+                args[key] = f"<{len(value)} chars>"
+            else:
+                args[key] = redact(value)
         steps.append({
             "action": step.action.name,
-            "args": {k: redact(v) for k, v in args.items()},
+            "args": args,
             "source": step.action.source,
             "status": step.status,
         })
-    typed = any("text" in s.action.args for s in outcome.steps)
-    said = outcome.utterance
-    if typed or private_reason(said):
-        said = f"<{len(said)} chars, not stored>"
     return {
         "time": _dt.datetime.now().isoformat(timespec="seconds"),
-        "said": redact(said)[:200],
+        "said": f"<{len(said)} chars, not stored>" if typed or private else redact(said)[:200],
         "route": outcome.route,
         "steps": steps,
     }

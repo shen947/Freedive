@@ -33,6 +33,7 @@ class Outcome:
     steps: list[Step] = field(default_factory=list)
     say: str = ""
     suggestions: list[str] = field(default_factory=list)
+    planned: list[Action] = field(default_factory=list)  # the AI's whole plan, run or not
 
     @property
     def ok(self) -> bool:
@@ -109,7 +110,7 @@ class Freedive:
             plan = llm.ask(utterance, self.cfg)
         except llm.AIError as exc:
             return Outcome(utterance, "ai", say=str(exc))
-        out = Outcome(utterance, "ai", say=plan.say)
+        out = Outcome(utterance, "ai", say=plan.say, planned=list(plan.actions))
         if plan.rejected:
             out.say = (out.say + " " if out.say else "") + f"(ignored {len(plan.rejected)} invalid step(s))"
         if not plan.actions:

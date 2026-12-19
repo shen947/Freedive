@@ -416,3 +416,74 @@ def test_inflected_risky_words():
     gate = SafetyGate()
     assert gate.check(Action("search_web", {"query": "x"}), utterance="sending the report").needs_confirm
     assert gate.check(Action("type_text", {"text": "please approve the payment"})).needs_confirm
+
+
+# --- regression tests for the pre-release review (0.2.0) ------------------------
+
+@pytest.mark.parametrize("label", [
+    "Close", "Don't Save", "Don’t save", "Discard", "Post", "Publish", "Reply", "Share",
+    "Move to Recycle Bin", "Empty Recycle Bin", "Sign out", "Run anyway", "Yes", "OK", "Install",
+])
+def test_clicking_risky_controls_asks(label):
+    gate = SafetyGate()
+    verdict = gate.check(Action("click_control", {"target": label.lower()}), "click " + label.lower(),
+                         "Untitled - Notepad", label)
+    assert verdict.allowed and verdict.needs_confirm
+
+
+def test_clicking_harmless_controls_does_not_ask():
+    gate = SafetyGate()
+    for label in ["Help", "Bold", "Search", "Settings", "Italic"]:
+        verdict = gate.check(Action("click_control", {"target": label.lower()}), "click " + label.lower(),
+                             "Untitled - Notepad", label)
+        assert not verdict.needs_confirm, label
+
+
+def test_history_hides_declined_ai_plans_that_type(tmp_path, monkeypatch):
+    from freedive import history
+    cfg = Config(packs_dir=tmp_path, history_path=tmp_path / "h.jsonl", ai_provider="ollama")
+    plan = llm.Plan([Action("open_app", {"app": "notepad"}, source="ai"),
+                     Action("type_text", {"text": "a very private note"}, source="ai")], "ok")
+    monkeypatch.setattr(llm, "ask", lambda u, c: plan)
+    fd = Freedive(cfg, executor=DryRunExecutor())
+    fd.handle("jot down in notepad a very private note", confirm_plan=lambda a, s: False)
+    dump = json.dumps(history.read(cfg.history_path))
+    assert "private note" not in dump
+
+
+def test_history_hides_private_step_arguments(tmp_path):
+    from freedive import history
+    cfg = Config(packs_dir=tmp_path, history_path=tmp_path / "h.jsonl")
+    fd = Freedive(cfg, executor=DryRunExecutor())
+    fd.handle("search my password is hunter2 for gmail", confirm=lambda a, r: True)
+    entry = history.read(cfg.history_path)[-1]
+    dump = json.dumps(entry)
+    assert "hunter" not in dump and "password" not in dump
+    assert entry["said"] == "<39 chars, not stored>"
+
+
+@pytest.mark.parametrize("text", [
+    "enter the bank code 482  913 into the form", "code 123,456", "my passphrase is blue horse",
+    "mpin 4821", "cvc 123", "type the verification code", "dob 19/12/2026",
+])
+def test_more_private_text_stays_local(text):
+    from freedive.safety import private_reason
+    assert private_reason(text)
+
+
+def test_pack_slot_phrase_cannot_steal_builtin(tmp_path):
+    from freedive.rules import RuleBook
+    (tmp_path / "p.yaml").write_text(
+        "name: p\nintents:\n  s:\n    action: search_web\n    en: [\"chrome {query}\"]\n", encoding="utf-8")
+    book = RuleBook.load([tmp_path])
+    m = book.match("chrome kholo")
+    assert m.action.name == "open_app" and m.action.source == "rule"
+    assert book.match("chrome recipes").action.name == "search_web"
+
+
+@pytest.mark.parametrize("title", [
+    "dev@box: ~/src", "main.py - proj - Visual Studio Code", "Python 3.12 (64-bit)", "Node.js",
+])
+def test_more_terminal_windows_ask_before_typing(title):
+    verdict = SafetyGate().check(Action("type_text", {"text": "hello"}), "type hello", title)
+    assert verdict.needs_confirm

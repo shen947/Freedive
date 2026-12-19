@@ -80,7 +80,8 @@ class SafetyGate:
             if hit:
                 return Verdict(False, False, f"the active window is on your blackout list ({hit})")
         if action.name == "click_control":
-            named = _risky_words_in(target_label or "") | _risky_words_in(action.args.get("target", ""))
+            named = (_risky_words_in(target_label or "") | _risky_words_in(action.args.get("target", ""))
+                     | _risky_control_words(target_label or "") | _risky_control_words(action.args.get("target", "")))
             if named:
                 shown = (target_label or action.args.get("target", ""))[:60]
                 reasons.append(f"the control is named '{shown}'")
@@ -124,7 +125,8 @@ _SHELLS = {
 }
 _SHELL_WINDOW = re.compile(
     r"(command prompt|cmd\.exe|powershell|pwsh|windows terminal|terminal|bash|wsl|ubuntu|"
-    r"git bash|mingw|developer prompt|anaconda prompt|administrator:)",
+    r"git bash|mingw|developer prompt|anaconda prompt|administrator:|visual studio code|"
+    r"\bpython\b|\bnode(?:\.js)?\b|\bipython\b|\w+@[\w.\-]+:)",
     re.I,
 )
 _SAFE_NAME = re.compile(r"^[\w][\w .+\-]{0,60}$", re.UNICODE)
@@ -167,14 +169,15 @@ def unsafe_url(url: str) -> str | None:
 
 _SECRET_WORDS = re.compile(
     r"\b(passwords?|passwd|pwd|passcodes?|pass words?|otps?|pins?|cvv|upi pin|atm pin|aadhaar|aadhar|"
-    r"pan card|account numbers?|card numbers?|ifsc|secrets?|api keys?|tokens?|"
+    r"pan card|account numbers?|card numbers?|ifsc|secrets?|api keys?|tokens?|passphrases?|mpin|cvc|ssn|"
+    r"login codes?|verification codes?|security codes?|one.time codes?|recovery codes?|"
     r"paasvard|paasavard|oteepee)\b",
     re.I,
 )
 # Hindi in Devanagari: password, OTP, PIN, Aadhaar
 _SECRET_DEVANAGARI = re.compile(r"(पासवर्ड|ओटीपी|पिन|आधार|खाता संख्या)")
-# 6+ digits (OTPs) or longer numbers split by spaces, dots or dashes (cards, accounts)
-_LONG_NUMBER = re.compile(r"(?:\d[\s.\-]?){6,}")
+# 6+ digits (OTPs) or longer numbers split by spaces, dots, commas, slashes or dashes
+_LONG_NUMBER = re.compile(r"(?:\d[\s.,/\-]*){6,}")
 
 
 def private_reason(text: str) -> str | None:
@@ -204,6 +207,23 @@ _RISKY_STEMS = re.compile(
     r"\b(send|sent|pay|paid|transfer|submit|delet|remov|eras|buy|bought|purchas|order|checkout|"
     r"confirm|approv|format|uninstall)\w*",
 )
+
+
+# Buttons that close, discard, post, sign out, install or say yes to a prompt.
+# Checked only for clicks: "close" in a spoken command is handled by close_app.
+_RISKY_CONTROL = re.compile(
+    r"\b(close|quit|exit|discard|don'?t save|do not save|post|publish|reply|share|forward|"
+    r"sign ?out|log ?out|trash|recycle|empty|run anyway|install|allow|yes|ok|okay|continue|"
+    r"accept|agree|overwrite|replace|reset|restart|shut ?down|band karo|haan)\b",
+    re.I,
+)
+
+
+def _risky_control_words(label: str) -> set[str]:
+    if not label:
+        return set()
+    text = normalize_for_checks(label).replace("\u2019", "'")
+    return {m.group(0).lower() for m in _RISKY_CONTROL.finditer(text)}
 
 
 def _risky_words_in(text: str) -> set[str]:

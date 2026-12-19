@@ -117,7 +117,9 @@ class RuleBook:
 
     def _sort(self) -> None:
         # Slot-free phrases first, then slot phrases with the most fixed words.
-        self.templates.sort(key=lambda t: (bool(t.slots), -t.literal_len))
+        # Built-in phrases go before your packs' phrases of the same kind, so a pack
+        # phrase can never take a sentence a built-in phrase already handles.
+        self.templates.sort(key=lambda t: (bool(t.slots), t.source != "rule", -t.literal_len))
 
     # -- matching -----------------------------------------------------------
 
