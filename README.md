@@ -21,6 +21,8 @@
   <br><sub>The replies are the exact text Freedive printed on Windows in CI. With <code>--voice --hotkey</code>, hold <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd> and say them instead.</sub>
 </p>
 
+If Freedive saves you a few clicks, a star helps other people find it.
+
 ## Install
 
 Python 3.10+ on Windows 10 or 11.
