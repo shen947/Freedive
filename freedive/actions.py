@@ -88,7 +88,8 @@ def validate(action: Action) -> str | None:
     return None
 
 
-CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+# Control characters, zero-width characters and text-direction overrides.
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]")
 
 
 def strip_control(text: str) -> str:

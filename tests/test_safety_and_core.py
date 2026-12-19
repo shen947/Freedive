@@ -328,3 +328,14 @@ def test_esc_stops_multi_step(tmp_path):
 def test_key_from_environment(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     assert llm.get_key("openai") == "sk-test"
+
+
+def test_unicode_tricks_cant_hide_risky_or_private_words():
+    from freedive.safety import private_reason
+    gate = SafetyGate()
+    assert validate(Action("type_text", {"text": "se\u200bnd it"})) is not None  # zero-width rejected
+    assert gate.check(Action("search_web", {"query": "x"}), utterance="ｓｅｎｄ money").needs_confirm
+    assert private_reason("my ｐａｓｓｗｏｒｄ is x")
+    assert private_reason("pass\u200bword")  # zero-width inside the word
+    assert private_reason("１２３４５６７８９０１２")
+    assert not gate.check(Action("open_app", {"app": "ｎｅｔｂａｎｋｉｎｇ"})).allowed

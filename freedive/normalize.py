@@ -91,6 +91,7 @@ WORD_VARIANTS = {
     "kailkuletar": "calculator", "noteped": "notepad", "setings": "settings", "vhaatsaep": "whatsapp",
 }
 
+_ZERO_WIDTH = re.compile(r"[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]")
 _PUNCT = re.compile(r"[^\w\s.]", re.UNICODE)
 _SPACES = re.compile(r"\s+")
 
@@ -187,6 +188,10 @@ def devanagari_to_roman(text: str) -> str:
 
 def normalize(text: str) -> str:
     """Return a lowercase, canonical form of an utterance."""
+    # NFKC folds look-alikes such as fullwidth "ｓｅｎｄ" into plain "send";
+    # zero-width characters are dropped so "se\u200bnd" can't hide a word.
+    text = unicodedata.normalize("NFKC", text)
+    text = _ZERO_WIDTH.sub("", text)
     if has_devanagari(text):
         text = devanagari_to_roman(text)
     text = text.lower().strip()

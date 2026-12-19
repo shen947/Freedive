@@ -47,7 +47,7 @@ class SafetyGate:
     def is_blacked_out(self, name: str | None) -> str | None:
         if not name:
             return None
-        lowered = name.lower()
+        lowered = normalize_for_checks(name).lower()
         looks_like_web = "." in lowered or "/" in lowered
         for entry in self.blackout:
             if re.search(rf"(?<!\w){re.escape(entry)}(?!\w)", lowered):
@@ -143,12 +143,20 @@ _LONG_NUMBER = re.compile(r"(?:\d[\s-]?){9,}")
 
 def private_reason(text: str) -> str | None:
     """Why this text should not be sent to an online AI, or None if it's fine."""
+    text = normalize_for_checks(text)
     m = _SECRET_WORDS.search(text)
     if m:
         return f"it mentions '{m.group(0).lower()}'"
     if _LONG_NUMBER.search(text):
         return "it has a long number (card, account or ID numbers stay on your PC)"
     return None
+
+
+def normalize_for_checks(text: str) -> str:
+    import unicodedata  # noqa: PLC0415
+
+    text = unicodedata.normalize("NFKC", text)
+    return re.sub(r"[\u200b-\u200f\u2060-\u2064\ufeff\u00ad]", "", text)
 
 
 def redact(text: str) -> str:
