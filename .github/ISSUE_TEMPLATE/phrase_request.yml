@@ -1,0 +1,23 @@
+name: Teach Freedive a phrase
+description: Something you say that Freedive doesn't understand yet
+labels: [phrases, good first issue]
+body:
+  - type: input
+    id: phrase
+    attributes:
+      label: How you say it
+      description: Exactly as you'd say or type it, in English or Hinglish (Roman letters)
+      placeholder: youtube pe naya gaana lagao
+    validations:
+      required: true
+  - type: input
+    id: meaning
+    attributes:
+      label: What it should do
+      placeholder: Play new songs on YouTube
+    validations:
+      required: true
+  - type: input
+    id: variants
+    attributes:
+      label: Other ways people say the same thing (optional)

@@ -97,3 +97,26 @@ def test_pack_with_unknown_action_is_rejected():
     book = RuleBook()
     with pytest.raises(ValueError):
         book.add_pack({"intents": {"x": {"action": "format_disk", "en": ["format"]}}})
+
+
+def test_long_unknown_app_names_go_to_ai(book):
+    assert book.match("open notepad and write a shopping list") is None
+    assert book.match("open obs studio").action.args == {"app": "obs studio"}
+    assert book.match("open visual studio code").action.args == {"app": "visual studio code"}
+
+
+@pytest.mark.parametrize("said, actions", [
+    ("chrome kholo aur volume badhao", ["open_app", "volume_up"]),
+    ("notepad kholo aur usme shopping list likho", ["open_app", "type_text"]),
+    ("open spotify and then next song", ["open_app", "media_next"]),
+    ("screenshot lo phir lock karo", ["screenshot", "lock_screen"]),
+])
+def test_multi_step(book, said, actions):
+    steps = book.match_steps(said)
+    assert [m.action.name for m in steps] == actions
+
+
+def test_no_split_when_a_part_is_unknown(book):
+    assert book.match_steps("type rock and roll") is None
+    assert book.match_steps("chrome kholo aur kuch bhi karo") is None
+    assert book.match_steps("chrome kholo") is None

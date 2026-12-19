@@ -1,0 +1,30 @@
+name: Something didn't work
+description: A command did the wrong thing, or nothing
+labels: [bug]
+body:
+  - type: input
+    id: said
+    attributes:
+      label: What you said or typed
+      placeholder: chrome kholo
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: explain
+    attributes:
+      label: Output of `freedive --dry-run --explain "<your command>"`
+      render: text
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `freedive doctor`
+      render: text
+  - type: markdown
+    attributes:
+      value: "Please don't paste API keys, passwords or personal details. Security problems go through private reporting (see SECURITY.md)."

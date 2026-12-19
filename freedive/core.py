@@ -76,6 +76,15 @@ class Freedive:
 
     def _handle(self, utterance: str, confirm: ConfirmFn, confirm_plan: PlanConfirmFn) -> Outcome:
         utterance = utterance.strip()[:500]
+        steps = self.rules.match_steps(utterance)
+        if steps:
+            out = Outcome(utterance, "rule", steps[0])
+            for m in steps:
+                step = self._run(m.action, utterance, confirm)
+                out.steps.append(step)
+                if step.status != "done":
+                    break
+            return out
         match = self.rules.match(utterance)
         if match:
             out = Outcome(utterance, "rule", match)

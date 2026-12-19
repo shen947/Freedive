@@ -79,14 +79,20 @@ pip install -e ".[windows,voice,dev]"
 ## Use it
 
 ```powershell
+freedive doctor                  # check your setup first; it says exactly what to fix
 freedive                         # type commands in a prompt
 freedive "chrome kholo"          # one command
 freedive --voice                 # press Enter, talk, press Enter
+freedive --voice --hotkey        # hold Ctrl+Alt+Space anywhere in Windows and talk
+freedive --voice --speak         # ...and hear the reply
 freedive --dry-run "pc band karo"   # show what would happen, do nothing
 freedive --explain "awaaz badhao"   # show which rule matched
 freedive phrases                 # everything it understands
+freedive history                 # what it did recently (stored only on your PC)
 freedive init                    # create ~/.freedive/config.yaml
 ```
+
+Don't know the exact words? Freedive suggests the closest phrases it knows.
 
 ### Things you can say
 
@@ -103,6 +109,7 @@ freedive init                    # create ~/.freedive/config.yaml
 | Windows | minimize, maximize, switch window, show desktop | window chhota karo, desktop dikhao |
 | PC | lock my pc, take a screenshot, restart | lock karo, screenshot lo, pc band karo |
 | Time | what time is it, what's the date | time kya hai, aaj ki date |
+| Several steps | open spotify and then next song | notepad kholo aur usme shopping list likho |
 
 Spelling doesn't matter much: *kholo, khol do, open karo, kolo* all work, and so does *क्रोम खोलो*. Small typos are caught by fuzzy matching.
 
@@ -120,6 +127,19 @@ Spelling doesn't matter much: *kholo, khol do, open karo, kolo* all work, and so
 3. **AI fallback (optional).** Only on a miss. The model gets your words and the action catalog, nothing else, and must answer with a plan of at most 5 allowed actions.
 4. **Safety gate.** Every action, from a rule or the AI, is checked: the blackout list blocks private apps, and risky actions wait for a yes.
 
+## Safety and privacy
+
+Freedive presses keys on your computer, so it is careful by design:
+
+- **Asks before anything that matters:** sending, paying, submitting, deleting, buying, closing apps, shutting down, or any command where you said one of those words. You answer by typing, never by voice, so a video playing nearby can't say yes for you.
+- **Push-to-talk only.** It never listens unless you hold the key or press Enter.
+- **Blackout list.** Banking sites and password managers are never opened, typed into or sent keys.
+- **The AI is boxed in.** It can only choose from 25 fixed actions, sees only your words (no screenshots, window titles or files), and its whole plan is shown to you before anything runs.
+- **Private things stay private.** Anything mentioning passwords, OTPs, PINs, Aadhaar or long numbers is never sent to the AI.
+- **No telemetry.** No servers, no accounts. History stays in a local file you can delete.
+
+Details: [SECURITY.md](SECURITY.md) (threat model, how to report a problem) and [PRIVACY.md](PRIVACY.md).
+
 ## AI fallback
 
 Off by default. To turn it on, run `freedive init` and edit `~/.freedive/config.yaml`:
@@ -136,6 +156,20 @@ setx OPENAI_API_KEY "sk-..."
 ```
 
 `ollama` runs a model on your own machine, so it needs no key and no internet.
+
+When no phrase matches, Freedive asks the AI for a plan, shows it to you, and runs it only if you say yes:
+
+```text
+freedive> open notepad and write a shopping list
+  AI plan (Opening Notepad and typing your list):
+    1. open_app(app="notepad")
+    2. type_text(text="Shopping list")
+    Run this plan? [y/N] haan/nahi: haan
+  ✓ Opening Notepad
+  ? type_text(text="Shopping list") — planned by the AI
+    Go ahead? [y/N] haan/nahi: y
+  ✓ Typed 13 characters
+```
 
 ## Add your own phrases
 
@@ -159,10 +193,12 @@ Good packs for everyone are welcome as pull requests. See [CONTRIBUTING.md](CONT
 
 ## Status
 
-**v0.1, early preview.** The rules engine, safety gate and AI fallback are covered by tests. Windows actions are written against standard Windows APIs but need more testing on real machines: please [open an issue](https://github.com/shen947/freedive/issues) if something doesn't work on yours.
+**v0.1, early preview.** The rules engine, safety gate and AI fallback are covered by 90+ tests that run on Windows and Linux in CI. The Windows actions themselves (opening apps, volume, typing) still need testing on more real machines: if something doesn't work on yours, [open an issue](https://github.com/shen947/freedive/issues) with the output of `freedive doctor`.
 
 Next up: spoken replies, clicking buttons by name (Windows UI Automation, still no screenshots), a step-by-step mode with undo, and a tray app with an installer.
 
 ## License
 
-MIT. Built by [Shubham Singh](https://github.com/shen947), with Claude as co-author.
+MIT. Freedive is an independent project and is not affiliated with, endorsed by or connected to OpenAI. "Skydive" and "ChatGPT" are used only to describe what Freedive is compared with.
+
+Built by [Shubham Singh](https://github.com/shen947), with Claude as co-author.

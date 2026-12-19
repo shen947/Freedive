@@ -11,10 +11,14 @@ import yaml
 from rapidfuzz import fuzz
 
 from freedive.actions import CATALOG, Action
+from freedive.apps import resolve
 from freedive.normalize import normalize
 
 _SLOT = re.compile(r"\{(\w+)\}")
 FUZZY_THRESHOLD = 88
+# Words that join two commands: "chrome kholo aur volume badhao", "open x and then y"
+_JOINERS = re.compile(r"\s+(?:aur phir|aur fir|aur|phir|fir|and then|then|uske baad|,\s*and)\s+", re.I)
+_LEADING_FILLER = re.compile(r"^(?:usme|isme|us mein|is mein|wahan|there|in it)\s+", re.I)
 
 
 @dataclass
@@ -120,6 +124,24 @@ class RuleBook:
     def match(self, utterance: str) -> Match | None:
         return _match_in(self.templates, normalize(utterance), utterance)
 
+    def match_steps(self, utterance: str, max_steps: int = 4) -> list[Match] | None:
+        """Split "chrome kholo aur volume badhao" into steps, if every part is known.
+
+        Returns None when there's nothing to split or any part is unknown, so
+        "type rock and roll" stays one command.
+        """
+        parts = [p.strip(" ,") for p in _JOINERS.split(utterance) if p and p.strip(" ,")]
+        if len(parts) < 2 or len(parts) > max_steps:
+            return None
+        matches = []
+        for part in parts:
+            part = _LEADING_FILLER.sub("", part)
+            m = self.match(part)
+            if m is None or m.how == "fuzzy":
+                return None
+            matches.append(m)
+        return matches
+
     def examples(self) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
         for tpl in self.templates:
@@ -140,6 +162,10 @@ def _match_in(templates: list[Template], text: str, utterance: str) -> Match | N
             m = tpl.regex.fullmatch(text)
             if m:
                 args = {k: v.strip() for k, v in m.groupdict().items()}
+                # "open notepad and write a list" is not an app called
+                # "notepad and write a list": leave long unknown names to the AI.
+                if "app" in args and resolve(args["app"]) is None and len(args["app"].split()) > 3:
+                    continue
                 if "text" in args:
                     args["text"] = _recover_text(utterance, args["text"])
                 if all(args.values()):
