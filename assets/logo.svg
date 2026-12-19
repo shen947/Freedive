@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Freedive logo">
+  <rect width="128" height="128" rx="28" fill="#0B1B33"/>
+  <!-- speech bubble -->
+  <path d="M28 30h72a10 10 0 0 1 10 10v38a10 10 0 0 1-10 10H62L50 100V88H28a10 10 0 0 1-10-10V40a10 10 0 0 1 10-10z" fill="#14B8A6"/>
+  <!-- sound waves -->
+  <path d="M42 59v0M54 50v18M66 44v30M78 52v14M90 57v4" stroke="#0B1B33" stroke-width="6" stroke-linecap="round"/>
+  <!-- cursor coming out of the bubble -->
+  <path d="M84 80l22 22-9 1 5 11-6 3-5-11-7 6z" fill="#FFFFFF" stroke="#0B1B33" stroke-width="3" stroke-linejoin="round"/>
+  <!-- rising bubbles -->
+  <circle cx="108" cy="22" r="5" fill="none" stroke="#14B8A6" stroke-width="3"/>
+  <circle cx="118" cy="10" r="3" fill="none" stroke="#14B8A6" stroke-width="2.5"/>
+</svg>

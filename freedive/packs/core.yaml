@@ -1,0 +1,321 @@
+# Freedive core phrase pack: English + Hinglish (Roman script).
+#
+# Each intent maps phrases to one action from freedive/actions.py.
+# {slot} captures words, e.g. "{app} kholo" matches "chrome kholo" with app="chrome".
+# Phrases are normalized the same way as what you say, so "open karo",
+# "khol do" and "kholo" all become "kholo". You only need one spelling.
+#
+# Add your own phrases in ~/.freedive/packs/*.yaml with the same format.
+
+name: core
+version: 1
+languages: [en, hinglish]
+
+intents:
+  open_app:
+    action: open_app
+    en:
+      - open {app}
+      - open my {app}
+      - open the {app} folder
+      - open my {app} folder
+      - launch {app}
+      - start {app}
+      - go to {app}
+      - show my {app}
+    hinglish:
+      - "{app} kholo"
+      - "kholo {app}"
+      - "{app} folder kholo"
+      - "mera {app} kholo"
+      - "{app} pe jao"
+      - "{app} dikhao"
+
+  close_app:
+    action: close_app
+    en:
+      - close {app}
+      - quit {app}
+      - exit {app}
+      - kill {app}
+    hinglish:
+      - "{app} band karo"
+      - "band karo {app}"
+
+  volume_up:
+    action: volume_up
+    en:
+      - volume up
+      - turn up the volume
+      - turn the volume up
+      - increase volume
+      - increase the volume
+      - louder
+    hinglish:
+      - volume badhao
+      - awaaz badhao
+      - awaaz tez karo
+      - volume tez karo
+
+  volume_down:
+    action: volume_down
+    en:
+      - volume down
+      - turn down the volume
+      - turn the volume down
+      - decrease volume
+      - lower the volume
+      - quieter
+    hinglish:
+      - volume kam karo
+      - awaaz kam karo
+      - awaaz dheere karo
+      - volume dheere karo
+
+  mute:
+    action: mute
+    en:
+      - mute
+      - unmute
+      - mute the sound
+      - mute volume
+    hinglish:
+      - mute karo
+      - awaaz band karo
+      - sound band karo
+      - unmute karo
+
+  brightness_up:
+    action: brightness_up
+    en:
+      - brightness up
+      - increase brightness
+      - make the screen brighter
+      - brighter
+    hinglish:
+      - brightness badhao
+      - roshni badhao
+      - screen bright karo
+
+  brightness_down:
+    action: brightness_down
+    en:
+      - brightness down
+      - decrease brightness
+      - lower the brightness
+      - dim the screen
+      - dimmer
+    hinglish:
+      - brightness kam karo
+      - roshni kam karo
+      - screen dim karo
+
+  media_play_pause:
+    action: media_play_pause
+    en:
+      - pause
+      - play
+      - resume
+      - pause the music
+      - pause music
+      - play music
+      - stop the music
+    hinglish:
+      - gaana roko
+      - gaana chalao
+      - music roko
+      - music chalao
+      - pause karo
+      - video roko
+
+  media_next:
+    action: media_next
+    en:
+      - next song
+      - next track
+      - skip
+      - skip song
+    hinglish:
+      - next gaana
+      - next gaana chalao
+      - gaana badlo
+
+  media_previous:
+    action: media_previous
+    en:
+      - previous song
+      - previous track
+      - go back a song
+    hinglish:
+      - previous gaana
+      - previous gaana chalao
+
+  lock_screen:
+    action: lock_screen
+    en:
+      - lock my pc
+      - lock the pc
+      - lock my computer
+      - lock the screen
+      - lock screen
+    hinglish:
+      - lock karo
+      - pc lock karo
+      - laptop lock karo
+      - screen lock karo
+
+  screenshot:
+    action: screenshot
+    en:
+      - take a screenshot
+      - screenshot
+      - capture the screen
+    hinglish:
+      - screenshot lo
+      - screenshot kheecho
+      - screen ki photo lo
+
+  show_desktop:
+    action: show_desktop
+    en:
+      - show desktop
+      - show the desktop
+      - minimize everything
+      - go to desktop
+    hinglish:
+      - desktop dikhao
+      - sab minimize karo
+
+  minimize_window:
+    action: minimize_window
+    en:
+      - minimize
+      - minimize this
+      - minimize window
+      - minimize the window
+    hinglish:
+      - minimize karo
+      - window chhota karo
+      - chhota karo
+
+  maximize_window:
+    action: maximize_window
+    en:
+      - maximize
+      - maximize this
+      - maximize window
+      - full screen
+    hinglish:
+      - maximize karo
+      - window bada karo
+      - bada karo
+
+  switch_window:
+    action: switch_window
+    en:
+      - switch window
+      - next window
+      - switch app
+      - alt tab
+    hinglish:
+      - window badlo
+      - next window pe jao
+      - doosri window
+
+  play_youtube:
+    action: play_youtube
+    en:
+      - play {query} on youtube
+      - youtube {query}
+      - search youtube for {query}
+      - play {query} song
+    hinglish:
+      - "youtube pe {query} chalao"
+      - "{query} youtube pe chalao"
+      - "youtube pe {query}"
+      - "youtube pe {query} search karo"
+      - "{query} gaana chalao"
+      - "{query} chalao"
+
+  search_web:
+    action: search_web
+    en:
+      - search for {query}
+      - search {query}
+      - google {query}
+      - look up {query}
+      - search google for {query}
+    hinglish:
+      - "{query} search karo"
+      - "google pe {query} search karo"
+      - "google pe {query}"
+      - "{query} google karo"
+
+  type_text:
+    action: type_text
+    en:
+      - type {text}
+      - write {text}
+    hinglish:
+      - "likho {text}"
+      - "{text} likho"
+
+  press_enter:
+    action: press_enter
+    en:
+      - press enter
+      - hit enter
+      - send it
+      - send
+      - submit
+    hinglish:
+      - bhejo
+      - enter dabao
+      - send karo
+
+  tell_time:
+    action: tell_time
+    en:
+      - what time is it
+      - whats the time
+      - what is the time
+      - time
+    hinglish:
+      - time kya hai
+      - kitne baje
+
+  tell_date:
+    action: tell_date
+    en:
+      - what is the date
+      - whats the date
+      - what day is it
+      - todays date
+    hinglish:
+      - aaj kya date hai
+      - aaj ki date
+      - date kya hai
+
+  shutdown:
+    action: shutdown
+    en:
+      - shut down
+      - shutdown
+      - shut down my pc
+      - turn off the pc
+      - turn off my computer
+    hinglish:
+      - pc band karo
+      - laptop band karo
+      - computer band karo
+      - shutdown karo
+
+  restart:
+    action: restart
+    en:
+      - restart
+      - restart my pc
+      - reboot
+    hinglish:
+      - restart karo
+      - pc restart karo

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "freedive"
+version = "0.1.0"
+description = "Talk to your PC in English or Hinglish. Everyday commands run offline, with no API key. AI only when you want it."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Shubham Singh" }]
+keywords = ["voice-control", "hinglish", "windows", "skydive-alternative", "desktop-automation", "accessibility"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Desktop Environment",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+  "pyyaml>=6.0",
+  "rapidfuzz>=3.0",
+]
+
+[project.optional-dependencies]
+windows = ["pyautogui>=0.9.54", "pillow>=10.0"]
+voice = ["faster-whisper>=1.0", "sounddevice>=0.4", "numpy>=1.24"]
+all = ["freedive[windows,voice]"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+freedive = "freedive.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/shen947/freedive"
+Issues = "https://github.com/shen947/freedive/issues"
+
+[tool.setuptools.packages.find]
+include = ["freedive*"]
+
+[tool.setuptools.package-data]
+freedive = ["packs/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
