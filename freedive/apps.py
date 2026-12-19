@@ -90,11 +90,27 @@ ALIASES: dict[str, Target] = {
 
 _TRAILING = ("folder", "app", "application", "website", "site", "window", "ko")
 _DOMAIN = re.compile(r"(?:[a-z0-9-]+\.)+(?P<tld>[a-z]{2,24})(?:/[\w\-./?=&%]*)?")
-_NOT_TLDS = {"exe", "bat", "cmd", "msi", "lnk", "scr", "hta", "vbs", "js", "ps", "dll", "sys", "txt", "pdf"}
+_NOT_TLDS = {
+    "exe", "bat", "cmd", "msi", "lnk", "scr", "hta", "vbs", "vbe", "js", "jse", "wsf", "wsh", "ps", "psm",
+    "pif", "cpl", "msc", "reg", "url", "dll", "sys", "inf", "jar", "txt", "pdf", "docx", "xlsx",
+}
+
+
+def is_known_alias(name: str) -> bool:
+    """True if the name (minus "folder", "app", "my") is in the built-in table."""
+    key = " ".join(name.lower().split())
+    if key.startswith("my "):
+        key = key[3:]
+    for word in _TRAILING:
+        if key.endswith(" " + word):
+            key = key[: -len(word) - 1].strip()
+    return key in ALIASES
 
 
 def resolve(name: str) -> Target | None:
     """Find a target for a spoken name, or None if unknown."""
+    if name.strip().startswith(("\\\\", "//")):
+        return None  # never touch network paths: even checking one can leak credentials
     key = " ".join(name.lower().split())
     if key in ALIASES:
         return ALIASES[key]
@@ -110,7 +126,10 @@ def resolve(name: str) -> Target | None:
     m = _DOMAIN.fullmatch(key)
     if m and m.group("tld") not in _NOT_TLDS:
         return Target("url", f"https://{key}", "", key)
-    path = os.path.expandvars(os.path.expanduser(name))
-    if os.path.isdir(path):
-        return Target("folder", path, "", path)
+    # A local folder under your home, typed as a full path. Nothing relative, no shares.
+    path = os.path.expandvars(os.path.expanduser(name.strip()))
+    home = os.path.expanduser("~")
+    if os.path.isabs(path) and os.path.normcase(os.path.abspath(path)).startswith(os.path.normcase(home)):
+        if os.path.isdir(path):
+            return Target("folder", path, "", path)
     return None

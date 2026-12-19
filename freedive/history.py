@@ -10,7 +10,7 @@ import datetime as _dt
 import json
 from pathlib import Path
 
-from freedive.safety import redact
+from freedive.safety import private_reason, redact
 
 MAX_LINES = 2000
 
@@ -27,9 +27,13 @@ def _entry(outcome) -> dict:
             "source": step.action.source,
             "status": step.status,
         })
+    typed = any("text" in s.action.args for s in outcome.steps)
+    said = outcome.utterance
+    if typed or private_reason(said):
+        said = f"<{len(said)} chars, not stored>"
     return {
         "time": _dt.datetime.now().isoformat(timespec="seconds"),
-        "said": redact(outcome.utterance)[:200],
+        "said": redact(said)[:200],
         "route": outcome.route,
         "steps": steps,
     }

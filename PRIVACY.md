@@ -9,7 +9,7 @@
 | Your voice | Memory only | Transcribed by Whisper on your PC, then discarded. Never saved |
 | Settings | `~/.freedive/config.yaml` | Plain text you can read and edit. No API keys |
 | Your phrase packs | `~/.freedive/packs/` | Yours |
-| Command history | `~/.freedive/history.jsonl` | What you asked and what happened. Typed text is stored only as a length, numbers are masked. Turn off with `history: false`, delete the file any time |
+| Command history | `~/.freedive/history.jsonl` | What you asked and what happened. Commands that type text or mention private things are stored only as a length; every digit is masked. Turn off with `history: false`, delete the file any time |
 | Whisper model | Hugging Face cache folder | Downloaded once on first voice use |
 
 ## What can leave your PC

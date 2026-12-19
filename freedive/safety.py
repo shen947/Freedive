@@ -10,10 +10,11 @@ Two jobs:
 from __future__ import annotations
 
 import re
+import urllib.parse
 from dataclasses import dataclass
 
 from freedive.actions import Action
-from freedive.apps import resolve
+from freedive.apps import is_known_alias, resolve
 from freedive.normalize import normalize
 
 # Words in what the user said, or in text we'd type, that mean "this matters".
@@ -47,13 +48,12 @@ class SafetyGate:
     def is_blacked_out(self, name: str | None) -> str | None:
         if not name:
             return None
-        lowered = normalize_for_checks(name).lower()
-        looks_like_web = "." in lowered or "/" in lowered
+        # Decode %62 escapes and fold look-alike letters, as a browser would.
+        lowered = normalize_for_checks(urllib.parse.unquote(name)).lower()
+        squashed = re.sub(r"[\s_\-.]", "", lowered)
         for entry in self.blackout:
-            if re.search(rf"(?<!\w){re.escape(entry)}(?!\w)", lowered):
-                return entry
-            # Domains glue words together: "hdfcbank.com" must still match "bank".
-            if looks_like_web and entry.replace(" ", "") in lowered.replace(" ", ""):
+            # Substring on purpose: "hdfcbank.com" and "KeePassXC" must still match.
+            if entry in lowered or entry.replace(" ", "") in squashed:
                 return entry
         return None
 
@@ -73,12 +73,17 @@ class SafetyGate:
             if problem:
                 return Verdict(False, False, problem)
 
+        reasons = []
         if action.name in {"type_text", "press_enter"}:
             hit = self.is_blacked_out(active_window)
             if hit:
                 return Verdict(False, False, f"the active window is on your blackout list ({hit})")
+            if active_window is None:
+                reasons.append("Freedive can't tell which window has focus")
+            elif _SHELL_WINDOW.search(active_window):
+                reasons.append(f"the active window looks like a terminal ('{active_window[:60]}'), "
+                               "where typed text can run commands")
 
-        reasons = []
         if action.spec.risky:
             reasons.append(action.spec.description.lower())
         words = _risky_words_in(utterance) | _risky_words_in(action.args.get("text", ""))
@@ -88,8 +93,14 @@ class SafetyGate:
             reasons.append("planned by the AI")
         if action.source == "pack" and action.name in {"type_text", "open_url", "close_app"}:
             reasons.append("it comes from one of your own phrase packs")
-        if action.name == "open_app" and resolve(action.args.get("app", "")) is None:
-            reasons.append("it's not an app Freedive knows")
+        if action.name == "open_app":
+            app = action.args.get("app", "")
+            target = resolve(app)
+            if target is None:
+                reasons.append("it's not an app Freedive knows")
+            elif action.source in {"pack", "ai"} and not is_known_alias(app):
+                where = "your phrase pack" if action.source == "pack" else "the AI"
+                reasons.append(f"{where} wants to open {target.kind} '{target.value}'")
 
         needs = bool(reasons) and self.confirm_risky
         return Verdict(True, needs, "; ".join(reasons))
@@ -99,21 +110,30 @@ _SHELLS = {
     "cmd", "powershell", "pwsh", "wscript", "cscript", "mshta", "regedit", "rundll32",
     "regsvr32", "msiexec", "bash", "wsl", "certutil", "bitsadmin", "schtasks", "reg",
 }
+_SHELL_WINDOW = re.compile(
+    r"(command prompt|cmd\.exe|powershell|pwsh|windows terminal|terminal|bash|wsl|ubuntu|"
+    r"git bash|mingw|developer prompt|anaconda prompt|administrator:)",
+    re.I,
+)
 _SAFE_NAME = re.compile(r"^[\w][\w .+\-]{0,60}$", re.UNICODE)
 
 
 def unsafe_app_name(name: str) -> str | None:
-    """Refuse names that could run scripts or shells instead of opening an app."""
+    """Refuse names that could run scripts, shells or network paths instead of an app."""
+    stripped = name.strip()
+    if stripped.startswith(("\\\\", "//")):
+        return f"Freedive won't open network paths ('{name}')"
     if resolve(name) is not None:
         return None  # a known app, folder or site from the alias table
-    lowered = name.lower().strip()
+    lowered = stripped.lower().rstrip(". ")
     if not _SAFE_NAME.match(lowered) or ".." in lowered:
         return f"'{name}' doesn't look like an app name"
-    first = lowered.split()[0] if lowered else ""
-    if first in _SHELLS or first.removesuffix(".exe") in _SHELLS:
-        return f"Freedive won't open '{name}': it can run commands"
-    if re.search(r"\.(exe|bat|cmd|ps1|vbs|js|msi|lnk|scr|hta|com)$", lowered):
+    if "." in lowered:
+        # Not an alias and not a website: "setup.exe.", "x.wsf", "y.pif" are files.
         return f"Freedive won't run program files directly ('{name}')"
+    first = lowered.split()[0]
+    if any(first == s or first.startswith(s + "_") for s in _SHELLS):
+        return f"Freedive won't open '{name}': it can run commands"
     return None
 
 
@@ -134,21 +154,25 @@ def unsafe_url(url: str) -> str | None:
 
 
 _SECRET_WORDS = re.compile(
-    r"\b(password|passcode|pass word|otp|pin|cvv|upi pin|atm pin|aadhaar|aadhar|pan card|"
-    r"account number|card number|ifsc|secret|api key|token)\b",
+    r"\b(passwords?|passwd|pwd|passcodes?|pass words?|otps?|pins?|cvv|upi pin|atm pin|aadhaar|aadhar|"
+    r"pan card|account numbers?|card numbers?|ifsc|secrets?|api keys?|tokens?|"
+    r"paasvard|paasavard|oteepee)\b",
     re.I,
 )
-_LONG_NUMBER = re.compile(r"(?:\d[\s-]?){9,}")
+# Hindi in Devanagari: password, OTP, PIN, Aadhaar
+_SECRET_DEVANAGARI = re.compile(r"(पासवर्ड|ओटीपी|पिन|आधार|खाता संख्या)")
+# 6+ digits (OTPs) or longer numbers split by spaces, dots or dashes (cards, accounts)
+_LONG_NUMBER = re.compile(r"(?:\d[\s.\-]?){6,}")
 
 
 def private_reason(text: str) -> str | None:
     """Why this text should not be sent to an online AI, or None if it's fine."""
     text = normalize_for_checks(text)
-    m = _SECRET_WORDS.search(text)
+    m = _SECRET_WORDS.search(text) or _SECRET_DEVANAGARI.search(text) or _SECRET_WORDS.search(normalize(text))
     if m:
         return f"it mentions '{m.group(0).lower()}'"
     if _LONG_NUMBER.search(text):
-        return "it has a long number (card, account or ID numbers stay on your PC)"
+        return "it has a long number (OTPs, card, account and ID numbers stay on your PC)"
     return None
 
 
@@ -160,12 +184,20 @@ def normalize_for_checks(text: str) -> str:
 
 
 def redact(text: str) -> str:
-    """For logs: hide digits that could be codes or account numbers."""
-    return re.sub(r"\d{3,}", lambda m: "#" * len(m.group(0)), text)
+    """For logs: hide every digit, so no code or account number survives."""
+    return re.sub(r"\d", "#", text)
+
+
+_RISKY_STEMS = re.compile(
+    r"\b(send|sent|pay|paid|transfer|submit|delet|remov|eras|buy|bought|purchas|order|checkout|"
+    r"confirm|approv|format|uninstall)\w*",
+)
 
 
 def _risky_words_in(text: str) -> set[str]:
     if not text:
         return set()
     norm = " " + normalize(text) + " "
-    return {w for w in RISKY_WORDS if f" {w} " in norm}
+    found = {w for w in RISKY_WORDS if f" {w} " in norm}
+    found |= {m.group(0) for m in _RISKY_STEMS.finditer(norm)}
+    return found

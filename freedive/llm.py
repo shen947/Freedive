@@ -66,6 +66,15 @@ def build_messages(utterance: str) -> tuple[str, str]:
 
 def parse_plan(raw: str) -> Plan:
     """Parse the model's reply. Anything outside the catalog is dropped."""
+    try:
+        return _parse_plan(raw[:20000])
+    except AIError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - any odd reply is just "no plan"
+        raise AIError("The AI returned a plan Freedive couldn't read") from exc
+
+
+def _parse_plan(raw: str) -> Plan:
     text = raw.strip()
     fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
     if fenced:
@@ -84,7 +93,10 @@ def parse_plan(raw: str) -> Plan:
     if not isinstance(data, dict):
         raise AIError("The AI didn't return a plan")
     plan = Plan(say=strip_control(str(data.get("say", "")))[:300])
-    for step in (data.get("actions") or [])[:MAX_STEPS]:
+    steps = data.get("actions") or []
+    if not isinstance(steps, list):
+        raise AIError("The AI's plan has no list of steps")
+    for step in steps[:MAX_STEPS]:
         if not isinstance(step, dict):
             continue
         args = step.get("args") or {}

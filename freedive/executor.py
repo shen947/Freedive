@@ -67,6 +67,9 @@ class Executor:
 class DryRunExecutor(Executor):
     """Prints what would happen. Touches nothing."""
 
+    def active_window_title(self) -> str | None:
+        return "(dry run)"
+
     def run(self, action: Action) -> str:
         if action.name in {"tell_time", "tell_date"}:
             return super().run(action)
@@ -134,7 +137,25 @@ class WindowsExecutor(Executor):
 
     # apps -------------------------------------------------------------------
 
+    def _wait_for_new_window(self, before: int, timeout: float = 4.0) -> None:
+        """After launching, wait until a different window has focus, so the next
+        step (typing) goes to the new app, not to Freedive's own console."""
+        import time  # noqa: PLC0415
+
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            if self.user32.GetForegroundWindow() != before:
+                time.sleep(0.3)  # let the window finish drawing
+                return
+            time.sleep(0.1)
+
     def do_open_app(self, app: str) -> str:
+        before = self.user32.GetForegroundWindow()
+        message = self._open_app(app)
+        self._wait_for_new_window(before)
+        return message
+
+    def _open_app(self, app: str) -> str:
         target = resolve(app)
         if target is None:
             # Let Windows try: works for anything registered in App Paths.
@@ -239,8 +260,10 @@ class WindowsExecutor(Executor):
             pyautogui.write(text, interval=0.01)
         else:
             # pyautogui can't type non-ASCII; paste it instead.
-            subprocess.run(["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value $input"],
-                           input=text, text=True, check=False)
+            script = ("[Console]::InputEncoding=[Text.Encoding]::UTF8;"
+                      "Set-Clipboard -Value ([Console]::In.ReadToEnd())")
+            subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                           input=text, encoding="utf-8", check=False)
             pyautogui.hotkey("ctrl", "v")
         return f"Typed {len(text)} characters"
 
