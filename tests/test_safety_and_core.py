@@ -58,6 +58,28 @@ def test_blackout_blocks_apps_and_typing():
     assert gate.check(Action("type_text", {"text": "hi"}), active_window="Notepad").allowed
 
 
+@pytest.mark.parametrize(
+    "name",
+    ["notepad & del C:\\", "powershell", "cmd /c calc", "evil.ps1", "..\\..\\windows", "a|b", "rundll32.exe x"],
+)
+def test_unsafe_app_names_are_blocked(name):
+    v = SafetyGate().check(Action("open_app", {"app": name}, source="ai"))
+    assert not v.allowed
+
+
+def test_unknown_but_plain_app_asks_first():
+    v = SafetyGate().check(Action("open_app", {"app": "obs studio"}))
+    assert v.allowed and v.needs_confirm
+    assert not SafetyGate().check(Action("open_app", {"app": "chrome"})).needs_confirm
+
+
+def test_config_ignores_unknown_keys(tmp_path):
+    p = tmp_path / "config.yaml"
+    p.write_text("ai_enabled: true\nconfirm_risky: false\nsomething: 1\n", encoding="utf-8")
+    cfg = Config.load(p)
+    assert cfg.confirm_risky is False and not cfg.ai_enabled
+
+
 def test_confirmations_can_be_turned_off():
     assert not SafetyGate(confirm_risky=False).check(Action("shutdown")).needs_confirm
 

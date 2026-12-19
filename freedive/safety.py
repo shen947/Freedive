@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 
 from freedive.actions import Action
+from freedive.apps import resolve
 from freedive.normalize import normalize
 
 # Words in what the user said, or in text we'd type, that mean "this matters".
@@ -58,6 +59,11 @@ class SafetyGate:
         if hit:
             return Verdict(False, False, f"'{target}' is on your blackout list ({hit})")
 
+        if action.name == "open_app":
+            problem = unsafe_app_name(action.args.get("app", ""))
+            if problem:
+                return Verdict(False, False, problem)
+
         if action.name in {"type_text", "press_enter"}:
             hit = self.is_blacked_out(active_window)
             if hit:
@@ -71,9 +77,33 @@ class SafetyGate:
             reasons.append("you said " + ", ".join(sorted(words)))
         if action.source == "ai" and action.name in {"type_text", "close_app", "open_url"}:
             reasons.append("planned by the AI")
+        if action.name == "open_app" and resolve(action.args.get("app", "")) is None:
+            reasons.append("it's not an app Freedive knows")
 
         needs = bool(reasons) and self.confirm_risky
         return Verdict(True, needs, "; ".join(reasons))
+
+
+_SHELLS = {
+    "cmd", "powershell", "pwsh", "wscript", "cscript", "mshta", "regedit", "rundll32",
+    "regsvr32", "msiexec", "bash", "wsl", "certutil", "bitsadmin", "schtasks", "reg",
+}
+_SAFE_NAME = re.compile(r"^[\w][\w .+\-]{0,60}$", re.UNICODE)
+
+
+def unsafe_app_name(name: str) -> str | None:
+    """Refuse names that could run scripts or shells instead of opening an app."""
+    if resolve(name) is not None:
+        return None  # a known app, folder or site from the alias table
+    lowered = name.lower().strip()
+    if not _SAFE_NAME.match(lowered) or ".." in lowered:
+        return f"'{name}' doesn't look like an app name"
+    first = lowered.split()[0] if lowered else ""
+    if first in _SHELLS or first.removesuffix(".exe") in _SHELLS:
+        return f"Freedive won't open '{name}': it can run commands"
+    if re.search(r"\.(exe|bat|cmd|ps1|vbs|js|msi|lnk|scr|hta|com)$", lowered):
+        return f"Freedive won't run program files directly ('{name}')"
+    return None
 
 
 def _risky_words_in(text: str) -> set[str]:

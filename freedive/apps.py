@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,6 +89,8 @@ ALIASES: dict[str, Target] = {
 }
 
 _TRAILING = ("folder", "app", "application", "website", "site", "window", "ko")
+_DOMAIN = re.compile(r"(?:[a-z0-9-]+\.)+(?P<tld>[a-z]{2,24})(?:/[\w\-./?=&%]*)?")
+_NOT_TLDS = {"exe", "bat", "cmd", "msi", "lnk", "scr", "hta", "vbs", "js", "ps", "dll", "sys", "txt", "pdf"}
 
 
 def resolve(name: str) -> Target | None:
@@ -104,9 +107,9 @@ def resolve(name: str) -> Target | None:
     if key.startswith("my "):
         return resolve(key[3:])
     # "github.com", "example.in" -> open as a website
-    if "." in key and " " not in key:
-        url = key if key.startswith("http") else f"https://{key}"
-        return Target("url", url, "", key)
+    m = _DOMAIN.fullmatch(key)
+    if m and m.group("tld") not in _NOT_TLDS:
+        return Target("url", f"https://{key}", "", key)
     path = os.path.expandvars(os.path.expanduser(name))
     if os.path.isdir(path):
         return Target("folder", path, "", path)

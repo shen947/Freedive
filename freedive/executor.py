@@ -100,9 +100,13 @@ class WindowsExecutor(Executor):
         pyautogui.hotkey(*keys)
 
     def _start(self, target: str) -> None:
-        # "start" resolves App Paths (chrome, code, winword) and URI schemes.
-        subprocess.Popen(["cmd", "/c", "start", "", target], shell=False,
-                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        # ShellExecute resolves App Paths (chrome, code, winword) and URI schemes
+        # (ms-settings:, spotify:). No shell is involved, so nothing in the name
+        # can be run as a second command.
+        try:
+            os.startfile(target)  # type: ignore[attr-defined]  # noqa: S606
+        except OSError as exc:
+            raise ActionError(f"Windows couldn't find '{target}'. Is it installed?") from exc
 
     def _powershell(self, script: str) -> str:
         done = subprocess.run(["powershell", "-NoProfile", "-Command", script],
@@ -126,11 +130,10 @@ class WindowsExecutor(Executor):
         target = resolve(app)
         if target is None:
             # Let Windows try: works for anything registered in App Paths.
+            # The safety gate has already refused paths, scripts and shells.
             self._start(app)
             return f"Trying to open {app}"
-        if target.kind == "folder":
-            os.startfile(target.value)  # type: ignore[attr-defined]  # noqa: S606
-        elif target.kind == "url":
+        if target.kind == "url":
             self._browse(target.value)
         else:
             self._start(target.value)

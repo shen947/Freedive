@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 import yaml
@@ -63,8 +63,9 @@ class Config:
         cfg = cls()
         if path.exists():
             data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+            allowed = {f.name for f in fields(cls)}
             for key, value in data.items():
-                if hasattr(cfg, key) and value is not None:
+                if key in allowed and value is not None:
                     setattr(cfg, key, Path(value).expanduser() if key == "packs_dir" else value)
         if cfg.ai_provider not in PROVIDERS and cfg.ai_enabled:
             raise ValueError(f"Unknown ai_provider '{cfg.ai_provider}'. Pick one of: none, {', '.join(PROVIDERS)}")
