@@ -1,10 +1,15 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-19)
+
+First public release. Includes everything in 0.1.0 below, plus:
 
 - Click by name: "show controls", "click send", "click 3", "focus search", in English and Hinglish. Reads control names through Windows UI Automation; never takes screenshots. Clicking anything named like send, pay, delete or order asks first. Spec: docs/specs/0.2-click-by-name.md
+- Confirmations describe the action in plain words and say why they ask
+- Website with a live command box (docs/, GitHub Pages)
+- 207 tests, including the Windows executor with faked Win32 calls; CI fails below 80% coverage, and a real-Windows job runs the smoke test on every push
 
-## 0.1.0 (unreleased)
+## 0.1.0 (not published)
 
 First preview.
 
