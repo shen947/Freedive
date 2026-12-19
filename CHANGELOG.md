@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Click by name: "show controls", "click send", "click 3", "focus search", in English and Hinglish. Reads control names through Windows UI Automation; never takes screenshots. Clicking anything named like send, pay, delete or order asks first. Spec: docs/specs/0.2-click-by-name.md
+
 ## 0.1.0 (unreleased)
 
 First preview.

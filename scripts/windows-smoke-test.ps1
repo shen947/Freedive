@@ -72,12 +72,24 @@ Try-Command "screenshot"          "screenshot lo"  1
 Try-Command "multi-step, Hinglish" "calculator kholo aur volume badhao" 2
 Try-Command "multi-step, English" "open notepad and type meeting notes" 2
 
+# Click by name (v0.2): read Notepad's controls through UI Automation, no screenshots.
+Note ""
+Note "--- click by name: show controls ---"
+$list = (& $fd "show controls" 2>&1) -join "`n"
+Note $list
+$status = if ($list -match "Help") { "PASS" } else { "FAIL" }
+Note "$status  (Notepad's Help menu is listed)"
+$results += [pscustomobject]@{ Test = "show controls"; Status = $status }
+Try-Command "click by name"       "click help" 1
+& (Join-Path $venv "Scripts\python.exe") -c "import pyautogui; pyautogui.press('esc')"
+
 Note ""
 Note "--- Please check by eye ---"
 Note "  1. Did Notepad open with the line 'Freedive test chal raha hai'?"
 Note "  2. Did the volume go up and back down?"
 Note "  3. Is there a new screenshot in Pictures\Freedive?"
 Note "  4. Did Calculator open?"
+Note "  5. Did Notepad's Help menu open for a moment?"
 
 Note ""
 Note "--- Summary ---"

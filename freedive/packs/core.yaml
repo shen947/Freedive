@@ -260,6 +260,47 @@ intents:
       - "likho {text}"
       - "{text} likho"
 
+  list_controls:
+    action: list_controls
+    en:
+      - show controls
+      - list controls
+      - show buttons
+      - list buttons
+      - what can i click
+      - what can i press
+    hinglish:
+      - controls dikhao
+      - buttons dikhao
+      - kya click kar sakte hain
+
+  click_control:
+    action: click_control
+    en:
+      - click {target}
+      - click on {target}
+      - press the {target} button
+      - press {target} button
+      - tap {target}
+      - open the {target} menu
+      - select the {target} tab
+    hinglish:
+      - "{target} pe click karo"
+      - "{target} dabao"
+      - "{target} button dabao"
+
+  focus_control:
+    action: focus_control
+    en:
+      - focus {target}
+      - focus on {target}
+      - go to the {target} box
+      - go to {target} box
+      - click in the {target} box
+    hinglish:
+      - "{target} box mein jao"
+      - "{target} mein likhne ke liye jao"
+
   press_enter:
     action: press_enter
     en:

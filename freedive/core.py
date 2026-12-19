@@ -140,7 +140,11 @@ class Freedive:
             window = self.executor.active_window_title()
         except Exception:  # noqa: BLE001 - if we can't tell, assume the worst below
             window = None
-        verdict = self.gate.check(action, utterance, window)
+        try:
+            label = self.executor.resolve_target(action)
+        except Exception:  # noqa: BLE001 - the action itself will report the problem
+            label = None
+        verdict = self.gate.check(action, utterance, window, label)
         if not verdict.allowed:
             return Step(action, "blocked", f"Blocked: {verdict.reason}")
         if verdict.needs_confirm and not confirm(action, verdict.reason):

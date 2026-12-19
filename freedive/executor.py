@@ -14,6 +14,7 @@ import urllib.parse
 import webbrowser
 from pathlib import Path
 
+from freedive import controls as ctl
 from freedive.actions import Action
 from freedive.apps import resolve
 
@@ -37,6 +38,10 @@ class Executor:
     def stop_requested(self) -> bool:
         """True if the user is holding Esc: stops a multi-step plan between steps."""
         return False
+
+    def resolve_target(self, action: Action) -> str | None:
+        """The real name of the control a click/focus would hit, for the safety gate."""
+        return None
 
     # Actions that work the same everywhere -----------------------------------
 
@@ -69,6 +74,9 @@ class DryRunExecutor(Executor):
 
     def active_window_title(self) -> str | None:
         return "(dry run)"
+
+    def resolve_target(self, action: Action) -> str | None:
+        return action.args.get("target")
 
     def run(self, action: Action) -> str:
         if action.name in {"tell_time", "tell_date"}:
@@ -251,6 +259,90 @@ class WindowsExecutor(Executor):
     def do_switch_window(self) -> str:
         self._hotkey("alt", "tab")
         return "Switched window"
+
+    # controls (Windows UI Automation: names only, never screenshots) -------------
+
+    _snapshot: ctl.Snapshot | None = None
+
+    def _uia_window(self):
+        try:
+            from pywinauto import Desktop  # noqa: PLC0415
+        except ImportError as exc:
+            raise ActionError('Clicking by name needs the Windows extras: pip install "freedive[windows]"') from exc
+        hwnd = self.user32.GetForegroundWindow()
+        try:
+            return hwnd, Desktop(backend="uia").window(handle=hwnd)
+        except Exception as exc:  # noqa: BLE001
+            raise ActionError("Windows won't let Freedive read this window (admin windows are off-limits)") from exc
+
+    def _read_controls(self) -> tuple[int, list[ctl.Control]]:
+        hwnd, win = self._uia_window()
+        found: list[ctl.Control] = []
+        try:
+            elements = win.descendants()
+        except Exception as exc:  # noqa: BLE001
+            raise ActionError("Couldn't read this window's controls") from exc
+        for el in elements[:600]:
+            try:
+                info = el.element_info
+                if not (el.is_visible() and el.is_enabled()):
+                    continue
+                found.append(ctl.Control(info.name or "", info.control_type or "", el))
+            except Exception:  # noqa: BLE001,S112 - controls can vanish while we read
+                continue
+        return hwnd, ctl.keep(found)
+
+    def _find(self, target: str, kinds: set[str] | None = None) -> ctl.Control:
+        hwnd = self.user32.GetForegroundWindow()
+        snap = self._snapshot
+        by_number = target.strip().isdigit()
+        if by_number:
+            if snap is None or not snap.fresh(hwnd):
+                raise ActionError("Say 'show controls' first, then pick a number.")
+            controls = snap.controls
+        else:
+            hwnd, controls = self._read_controls()
+        chosen = ctl.pick(controls, target, by_number=by_number, kinds=kinds)
+        if chosen.control is None:
+            raise ActionError(chosen.error)
+        return chosen.control
+
+    def resolve_target(self, action: Action) -> str | None:
+        if action.name not in ("click_control", "focus_control"):
+            return None
+        kinds = ctl.FOCUSABLE if action.name == "focus_control" else None
+        try:
+            return self._find(action.args["target"], kinds).label
+        except ActionError:
+            return None  # the action itself will report the problem
+
+    def do_list_controls(self) -> str:
+        hwnd, controls = self._read_controls()
+        self._snapshot = ctl.Snapshot(hwnd, controls)
+        return ctl.format_list(controls)
+
+    def do_click_control(self, target: str) -> str:
+        control = self._find(target)
+        el = control.handle
+        for method in ("invoke", "toggle", "select", "expand"):
+            try:
+                getattr(el, method)()
+                return f"Clicked '{control.label}'"
+            except Exception:  # noqa: BLE001,S112 - try the next UI Automation pattern
+                continue
+        try:
+            el.click_input()
+            return f"Clicked '{control.label}'"
+        except Exception as exc:  # noqa: BLE001
+            raise ActionError(f"'{control.label}' didn't respond to a click") from exc
+
+    def do_focus_control(self, target: str) -> str:
+        control = self._find(target, ctl.FOCUSABLE)
+        try:
+            control.handle.set_focus()
+        except Exception as exc:  # noqa: BLE001
+            raise ActionError(f"Couldn't put the cursor in '{control.label}'") from exc
+        return f"Cursor is in '{control.label}'"
 
     # typing -----------------------------------------------------------------
 

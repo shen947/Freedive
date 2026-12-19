@@ -57,7 +57,8 @@ class SafetyGate:
                 return entry
         return None
 
-    def check(self, action: Action, utterance: str = "", active_window: str | None = None) -> Verdict:
+    def check(self, action: Action, utterance: str = "", active_window: str | None = None,
+              target_label: str | None = None) -> Verdict:
         target = action.args.get("app") or action.args.get("url")
         hit = self.is_blacked_out(target)
         if hit:
@@ -74,6 +75,17 @@ class SafetyGate:
                 return Verdict(False, False, problem)
 
         reasons = []
+        if action.name in {"list_controls", "click_control", "focus_control"}:
+            hit = self.is_blacked_out(active_window)
+            if hit:
+                return Verdict(False, False, f"the active window is on your blackout list ({hit})")
+        if action.name == "click_control":
+            named = _risky_words_in(target_label or "") | _risky_words_in(action.args.get("target", ""))
+            if named:
+                shown = (target_label or action.args.get("target", ""))[:60]
+                reasons.append(f"the control is named '{shown}'")
+            if action.source == "ai":
+                reasons.append("planned by the AI")
         if action.name in {"type_text", "press_enter"}:
             hit = self.is_blacked_out(active_window)
             if hit:
