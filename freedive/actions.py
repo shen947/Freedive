@@ -64,6 +64,13 @@ class Action:
     def spec(self) -> ActionSpec:
         return CATALOG[self.name]
 
+    def human(self) -> str:
+        """Plain-language description for confirmations: 'Close an app...: spotify'."""
+        base = self.spec.description if self.name in CATALOG else self.name
+        if not self.args:
+            return base
+        return f"{base}: " + ", ".join(f'"{strip_control(v)}"' for v in self.args.values())
+
     def describe(self) -> str:
         if not self.args:
             return self.name

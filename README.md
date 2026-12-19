@@ -79,8 +79,8 @@ Freedive presses keys on your computer, so it asks before anything that matters.
 
 ```text
 freedive> shut down
-  ? shutdown — shut down the pc in 30 seconds
-    Go ahead? [y/N] haan/nahi: n
+  ? Shut down the PC in 30 seconds
+    Go ahead? [y/N]: n
   – Okay, not doing that.
 ```
 
@@ -95,7 +95,7 @@ freedive> open notepad and write a shopping list for the weekend
   AI plan (Opening Notepad and typing your list):
     1. open_app(app="notepad")
     2. type_text(text="Shopping list")
-    Run this plan? [y/N] haan/nahi: y
+    Run this plan? [y/N]: y
 ```
 
 The threat model, and the independent review it passed, are in [SECURITY.md](SECURITY.md).

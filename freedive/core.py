@@ -94,7 +94,7 @@ class Freedive:
             return out
 
         if not self.cfg.ai_enabled:
-            return Outcome(utterance, "none", say="I don't know that one yet.",
+            return Outcome(utterance, "none", say="Freedive doesn't know that command yet.",
                            suggestions=suggest(self.rules.templates, utterance))
 
         if self.cfg.ai_block_private:

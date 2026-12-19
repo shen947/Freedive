@@ -3,7 +3,7 @@ import cairocffi as cairo
 
 # Ink ramp (dark) + one accent
 BG = "#0b0d14"; DEEP = "#07080d"; CARD = "#11141c"; RAISED = "#1a1e28"
-TEXT = "#eef0f5"; TEXT2 = "#a3a9b8"; MUTED = "#7a8296"
+TEXT = "#eef0f5"; TEXT2 = "#a3a9b8"; MUTED = "#9098ab"
 ACCENT = "#8fe3d2"          # sea-glass
 ACCENT_INK = "#0b2a26"       # dark text on accent
 

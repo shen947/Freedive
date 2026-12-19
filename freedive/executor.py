@@ -180,7 +180,7 @@ class WindowsExecutor(Executor):
         target = resolve(app)
         image = target.process if target and target.process else None
         if not image:
-            raise ActionError(f"I don't know which program {app} is, so I won't close anything")
+            raise ActionError(f"Freedive doesn't know which program '{app}' is, so nothing was closed")
         done = subprocess.run(["taskkill", "/IM", image], capture_output=True, text=True)
         if done.returncode != 0:
             raise ActionError(f"{target.label} doesn't seem to be running")

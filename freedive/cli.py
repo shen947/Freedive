@@ -26,14 +26,17 @@ def _ask(question: str) -> bool:
     # Confirmations are always typed, never spoken: a video or song playing
     # nearby can't say "yes" for you.
     try:
-        return input(f"    {question} [y/N] haan/nahi: ").strip().lower() in YES
+        return input(f"    {question} [y/N]: ").strip().lower() in YES
     except (EOFError, KeyboardInterrupt):
         _print()
         return False
 
 
 def ask_yes_no(action: Action, reason: str) -> bool:
-    _print(f"  ? {action.describe()} — {strip_control(reason)}")
+    _print(f"  ? {action.human()}")
+    reason = strip_control(reason)
+    if reason and reason != action.spec.description.lower():
+        _print(f"    Asking because {reason}.")
     return _ask("Go ahead?")
 
 
@@ -67,13 +70,13 @@ def show(outcome: Outcome, explain: bool = False, speaker: Speaker | None = None
         src = " from your pack" if m.action.source == "pack" else ""
         _print(f"  rule{src}: {m.intent}  ({m.how}, score {m.score:.0f})  phrase: {m.template!r}")
     elif explain and outcome.route == "ai":
-        _print("  route: AI fallback")
+        _print("  no phrase matched, so the AI planned this")
     if outcome.say:
         _print(f"  {outcome.say}")
     if outcome.suggestions:
         _print("  Did you mean: " + " | ".join(outcome.suggestions))
     elif outcome.route == "none" and not outcome.steps and "AI" not in outcome.say:
-        _print("  Try 'freedive phrases', add it to a pack, or turn on the AI fallback.")
+        _print("  Run 'freedive phrases' to see every command, or turn on the AI fallback ('freedive init').")
     for step in outcome.steps:
         _print(f"  {ICONS.get(step.status, '?')} {step.message}")
     if speaker:
@@ -88,7 +91,7 @@ def _warnings(app: Freedive) -> None:
 
 
 def repl(app: Freedive, explain: bool, speaker: Speaker) -> int:
-    _print(f"Freedive {__version__}. Type a command in English or Hinglish. 'exit' to quit, 'help' for examples.")
+    _print(f"Freedive {__version__}. Type a command, like 'open chrome'. 'help' for examples, 'exit' to quit.")
     _warnings(app)
     while True:
         try:
@@ -135,7 +138,7 @@ def voice_loop(app: Freedive, explain: bool, speaker: Speaker, use_hotkey: bool)
             _print()
             return 0
         if not heard:
-            _print("   didn't catch that")
+            _print("   Didn't catch that. Hold the keys a little longer and try again.")
             continue
         _print(f"   heard: {strip_control(heard)}")
         show(app.handle(heard, ask_yes_no, ask_plan), explain, speaker)

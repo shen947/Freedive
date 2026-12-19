@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
-      - run: pytest -q --cov=freedive --cov-report=term-missing:skip-covered
+      - run: pytest -q --cov=freedive --cov-report=term-missing:skip-covered --cov-fail-under=80
       - name: Smoke test the CLI (dry run)
         run: |
           freedive --dry-run --explain "chrome kholo"

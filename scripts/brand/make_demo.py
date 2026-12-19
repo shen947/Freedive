@@ -13,7 +13,7 @@ SCRIPT = [
     ("turn the volume down", [("ok", "Volume down")]),
     ("#", "Hinglish works too"),
     ("chrome kholo", [("ok", "Opening Chrome")]),
-    ("shut down", [("ask", "shutdown \u2014 shut down the pc in 30 seconds"), ("q", "Go ahead? [y/N] haan/nahi: n"),
+    ("shut down", [("ask", "Shut down the PC in 30 seconds"), ("q", "Go ahead? [y/N]: n"),
                    ("skip", "Okay, not doing that.")]),
 ]
 LH = 40; X0 = 56; TOP = 104; FS = 21
