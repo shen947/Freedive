@@ -160,11 +160,49 @@ def show_history(cfg: Config, last: int = 20) -> int:
     return 0
 
 
+def manage_key(words: list[str]) -> int:
+    """freedive key set openai | freedive key remove openai"""
+    from freedive.config import PROVIDERS  # noqa: PLC0415
+
+    if len(words) != 2 or words[0] not in ("set", "remove") or words[1] not in PROVIDERS:
+        _print(f"Usage: freedive key set|remove <{'|'.join(p for p in PROVIDERS if PROVIDERS[p][1])}>")
+        return 2
+    action, provider = words
+    if not PROVIDERS[provider][1]:
+        _print(f"{provider} doesn't need a key.")
+        return 0
+    try:
+        import keyring  # noqa: PLC0415
+    except ImportError:
+        _print('Saving keys needs: pip install "freedive[windows]"  (or use an environment variable)')
+        return 1
+    from freedive.llm import KEYRING_SERVICE  # noqa: PLC0415
+
+    if action == "remove":
+        try:
+            keyring.delete_password(KEYRING_SERVICE, provider)
+        except Exception:  # noqa: BLE001 - keyring raises different errors per platform
+            _print(f"No saved {provider} key to remove.")
+            return 0
+        _print(f"Removed the {provider} key.")
+        return 0
+    import getpass  # noqa: PLC0415
+
+    secret = getpass.getpass(f"Paste your {provider} key (hidden): ").strip()
+    if not secret:
+        _print("No key entered.")
+        return 1
+    keyring.set_password(KEYRING_SERVICE, provider, secret)
+    _print("Saved in Windows Credential Manager (not in any file). Test it with: freedive doctor --ping")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="freedive",
         description="Talk to your PC in English or Hinglish.",
-        epilog="Commands: init, phrases, history, doctor. Example: freedive \"chrome kholo\"",
+        epilog='Commands: init, doctor [--ping], phrases, history, key set|remove <provider>. '
+        'Example: freedive "chrome kholo"',
     )
     parser.add_argument("command", nargs="*", help='e.g. "chrome kholo" or "volume badhao"')
     parser.add_argument("--voice", action="store_true", help="talk instead of typing (local Whisper)")
@@ -173,6 +211,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="show what would happen, do nothing")
     parser.add_argument("--explain", action="store_true", help="show which rule matched")
     parser.add_argument("--yes", action="store_true", help="skip confirmations for this one command (careful)")
+    parser.add_argument("--ping", action="store_true", help="with doctor: make one real AI request to test your key")
     parser.add_argument("--version", action="version", version=f"freedive {__version__}")
     args = parser.parse_args(argv)
 
@@ -184,7 +223,9 @@ def main(argv: list[str] | None = None) -> int:
     if words and words[0] == "doctor":
         from freedive.doctor import run_doctor  # noqa: PLC0415
 
-        return run_doctor(_print)
+        return run_doctor(_print, ping="--ping" in words or args.ping)
+    if words and words[0] == "key":
+        return manage_key(words[1:])
 
     try:
         cfg = Config.load()

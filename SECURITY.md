@@ -20,7 +20,9 @@ Please don't open a public issue for security problems. Use GitHub's private rep
 | Touching sensitive apps | Typing into your banking site or password manager | Blackout list: those apps and sites are never opened, typed into or sent keys |
 | A malicious shared phrase pack | A pack that turns "chrome kholo" into "press Enter" | Your packs can add phrases but can't override built-in ones. Typing, links and closing apps from your packs always ask first |
 | Runaway AI costs | A loop of failed commands | At most 10 AI requests a minute (configurable) |
-| Leaking your API key | Key saved in a file you share | Keys are read from environment variables only, never written to disk or logs |
+| Leaking your API key | Key saved in a file you share | Keys live in Windows Credential Manager or an environment variable, never in Freedive's files or logs |
+| Dangerous links | The AI opens `file:`, `javascript:` or an app link | Only http, https and mailto links open |
+| A plan going wrong mid-way | Step 2 of 3 is clearly wrong | Hold Esc: the plan stops before the next step |
 | A strange AI address | `file://` or plain-http endpoints in settings | Only https, or http to `localhost` for local models like Ollama |
 
 ## What Freedive does not protect against

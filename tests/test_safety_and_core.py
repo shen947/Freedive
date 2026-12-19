@@ -302,3 +302,29 @@ def test_ai_url_schemes(url, ok):
     else:
         with pytest.raises(llm.AIError):
             llm.check_url(url)
+
+
+@pytest.mark.parametrize("url, allowed", [
+    ("https://github.com", True), ("github.com", True), ("mailto:me@example.com", True),
+    ("javascript:alert(1)", False), ("file:///C:/Windows", False), ("ms-settings:privacy", False),
+    ("http:evil", False), ("steam://run/123", False),
+])
+def test_open_url_schemes(url, allowed):
+    assert SafetyGate().check(Action("open_url", {"url": url}, source="ai")).allowed is allowed
+
+
+class _EscExecutor(DryRunExecutor):
+    def stop_requested(self):
+        return True
+
+
+def test_esc_stops_multi_step(tmp_path):
+    fd = Freedive(Config(packs_dir=tmp_path, history=False), executor=_EscExecutor())
+    out = fd.handle("chrome kholo aur volume badhao")
+    assert [s.status for s in out.steps] == ["done", "skipped"]
+    assert "Esc" in out.steps[-1].message
+
+
+def test_key_from_environment(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    assert llm.get_key("openai") == "sk-test"

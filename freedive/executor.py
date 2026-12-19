@@ -34,6 +34,10 @@ class Executor:
     def active_window_title(self) -> str | None:
         return None
 
+    def stop_requested(self) -> bool:
+        """True if the user is holding Esc: stops a multi-step plan between steps."""
+        return False
+
     # Actions that work the same everywhere -----------------------------------
 
     def do_tell_time(self) -> str:
@@ -51,7 +55,7 @@ class Executor:
         return f"Opening YouTube results for {query}"
 
     def do_open_url(self, url: str) -> str:
-        if not url.startswith(("http://", "https://")):
+        if not url.lower().startswith(("http://", "https://", "mailto:")):
             url = "https://" + url
         self._browse(url)
         return f"Opening {url}"
@@ -114,6 +118,10 @@ class WindowsExecutor(Executor):
         if done.returncode != 0:
             raise ActionError(done.stderr.strip() or "PowerShell command failed")
         return done.stdout.strip()
+
+    def stop_requested(self) -> bool:
+        VK_ESCAPE = 0x1B  # noqa: N806
+        return bool(self.user32.GetAsyncKeyState(VK_ESCAPE) & 0x8000)
 
     def active_window_title(self) -> str | None:
         import ctypes  # noqa: PLC0415

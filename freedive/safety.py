@@ -63,6 +63,11 @@ class SafetyGate:
         if hit:
             return Verdict(False, False, f"'{target}' is on your blackout list ({hit})")
 
+        if action.name == "open_url":
+            problem = unsafe_url(action.args.get("url", ""))
+            if problem:
+                return Verdict(False, False, problem)
+
         if action.name == "open_app":
             problem = unsafe_app_name(action.args.get("app", ""))
             if problem:
@@ -110,6 +115,22 @@ def unsafe_app_name(name: str) -> str | None:
     if re.search(r"\.(exe|bat|cmd|ps1|vbs|js|msi|lnk|scr|hta|com)$", lowered):
         return f"Freedive won't run program files directly ('{name}')"
     return None
+
+
+_URL_SCHEME = re.compile(r"^([a-z][a-z0-9+.\-]*):", re.I)
+
+
+def unsafe_url(url: str) -> str | None:
+    """Only web pages and email links. No file:, javascript:, ms-settings: or app links."""
+    url = url.strip()
+    m = _URL_SCHEME.match(url)
+    if m is None:
+        return None  # "github.com" -> opened as https://github.com
+    scheme = m.group(1).lower()
+    if scheme in ("http", "https", "mailto"):
+        if scheme == "mailto" or "//" in url:
+            return None
+    return f"Freedive only opens web and email links, not '{scheme}:'"
 
 
 _SECRET_WORDS = re.compile(

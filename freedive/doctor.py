@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import os
 import platform
 import sys
 from collections.abc import Callable
@@ -17,7 +16,7 @@ def _has(module: str) -> bool:
     return importlib.util.find_spec(module) is not None
 
 
-def run_doctor(out: Callable[[str], None] = print) -> int:
+def run_doctor(out: Callable[[str], None] = print, ping: bool = False) -> int:
     problems = 0
 
     def ok(msg: str) -> None:
@@ -76,12 +75,21 @@ def run_doctor(out: Callable[[str], None] = print) -> int:
     if not cfg.ai_enabled:
         ok("AI fallback off (fully offline)")
     else:
+        from freedive import llm  # noqa: PLC0415
+
         _, key_env, model = PROVIDERS[cfg.ai_provider]
-        if key_env and not os.environ.get(key_env):
-            bad(f"AI is set to {cfg.ai_provider} but {key_env} isn't set",
-                f'setx {key_env} "your-key"  then open a new terminal')
+        if key_env and not llm.get_key(cfg.ai_provider):
+            bad(f"AI is set to {cfg.ai_provider} but there's no key",
+                f"freedive key set {cfg.ai_provider}")
         else:
             ok(f"AI fallback: {cfg.ai_provider} ({cfg.ai_model or model})")
+            if ping:
+                try:
+                    ok(llm.ping(cfg))
+                except llm.AIError as exc:
+                    bad(f"AI request failed: {exc}", "check the key, the model name and your internet")
+            else:
+                out("    (run 'freedive doctor --ping' to test the key with one real request)")
 
     out("All good." if not problems else f"{problems} problem(s) to fix.")
     return 1 if problems else 0

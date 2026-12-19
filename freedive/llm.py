@@ -124,15 +124,38 @@ def _post(url: str, headers: dict, body: dict, timeout: int = 30) -> dict:
         raise AIError(f"Couldn't reach the AI provider: {exc.reason}") from exc
 
 
+KEYRING_SERVICE = "freedive"
+
+
+def get_key(provider: str) -> str:
+    """Environment variable first, then Windows Credential Manager (via keyring)."""
+    key_env = PROVIDERS[provider][1]
+    if key_env and os.environ.get(key_env):
+        return os.environ[key_env]
+    try:
+        import keyring  # noqa: PLC0415
+
+        return keyring.get_password(KEYRING_SERVICE, provider) or ""
+    except Exception:  # noqa: BLE001 - keyring is optional
+        return ""
+
+
+def ping(cfg: Config) -> str:
+    """Make one tiny request to check the key and model work."""
+    plan = ask("what time is it", cfg)
+    names = ", ".join(a.name for a in plan.actions) or "no actions"
+    return f"{cfg.ai_provider} answered ({names})"
+
+
 def ask(utterance: str, cfg: Config) -> Plan:
     if not cfg.ai_enabled:
         raise AIError("No AI provider set. Add one in ~/.freedive/config.yaml, or add a phrase to a pack")
     base_url, key_env, default_model = PROVIDERS[cfg.ai_provider]
     base_url = (cfg.ai_base_url or base_url).rstrip("/")
     model = cfg.ai_model or default_model
-    key = os.environ.get(key_env, "") if key_env else ""
+    key = get_key(cfg.ai_provider) if key_env else ""
     if key_env and not key:
-        raise AIError(f"Set your key first: setx {key_env} \"your-key\" (then open a new terminal)")
+        raise AIError(f"Add your key first: freedive key set {cfg.ai_provider}   (or setx {key_env} \"your-key\")")
 
     system, user = build_messages(utterance)
     if cfg.ai_provider == "anthropic":

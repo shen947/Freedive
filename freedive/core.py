@@ -80,6 +80,8 @@ class Freedive:
         if steps:
             out = Outcome(utterance, "rule", steps[0])
             for m in steps:
+                if self._stopped(out, m.action):
+                    break
                 step = self._run(m.action, utterance, confirm)
                 out.steps.append(step)
                 if step.status != "done":
@@ -116,11 +118,19 @@ class Freedive:
             out.steps.append(Step(plan.actions[0], "skipped", "Okay, not running the AI's plan."))
             return out
         for action in plan.actions:
+            if self._stopped(out, action):
+                break
             step = self._run(action, utterance, confirm)
             out.steps.append(step)
             if step.status != "done":
                 break  # don't continue a plan after a step was refused or failed
         return out
+
+    def _stopped(self, out: Outcome, action: Action) -> bool:
+        if out.steps and self.executor.stop_requested():
+            out.steps.append(Step(action, "skipped", "Stopped: you pressed Esc."))
+            return True
+        return False
 
     def _run(self, action: Action, utterance: str, confirm: ConfirmFn) -> Step:
         problem = validate(action)

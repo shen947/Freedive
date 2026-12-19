@@ -18,20 +18,9 @@
 
 ---
 
-```text
-freedive> chrome kholo
-  ✓ Opening Chrome
-freedive> youtube pe arijit singh chalao
-  ✓ Opening YouTube results for arijit singh
-freedive> volume thoda kam karo
-  ✓ Volume down
-freedive> type Kal 10 baje milte hain
-  ✓ Typed 22 characters
-freedive> pc band karo
-  ? shutdown — shut down the pc in 30 seconds
-    Go ahead? [y/N] haan/nahi: nahi
-  – Okay, not doing that.
-```
+<p align="center">
+  <img src="assets/demo.gif" width="760" alt="Terminal demo: chrome kholo, youtube pe arijit singh chalao, volume thoda kam karo, a two-step command, and a shutdown that asks first">
+</p>
 
 Freediving is diving with no gear. Freedive is voice control with no gear: no cloud, no key, no monthly plan for the things you do fifty times a day.
 
@@ -89,6 +78,8 @@ freedive --dry-run "pc band karo"   # show what would happen, do nothing
 freedive --explain "awaaz badhao"   # show which rule matched
 freedive phrases                 # everything it understands
 freedive history                 # what it did recently (stored only on your PC)
+freedive key set openai          # save an AI key in Windows Credential Manager
+freedive doctor --ping           # make one real AI request to test the key
 freedive init                    # create ~/.freedive/config.yaml
 ```
 
@@ -136,6 +127,8 @@ Freedive presses keys on your computer, so it is careful by design:
 - **Blackout list.** Banking sites and password managers are never opened, typed into or sent keys.
 - **The AI is boxed in.** It can only choose from 25 fixed actions, sees only your words (no screenshots, window titles or files), and its whole plan is shown to you before anything runs.
 - **Private things stay private.** Anything mentioning passwords, OTPs, PINs, Aadhaar or long numbers is never sent to the AI.
+- **Stop any time.** Hold Esc to stop a multi-step command between steps.
+- **Web and email links only.** No `file:`, `javascript:` or app links, even if the AI asks.
 - **No telemetry.** No servers, no accounts. History stays in a local file you can delete.
 
 Details: [SECURITY.md](SECURITY.md) (threat model, how to report a problem) and [PRIVACY.md](PRIVACY.md).
@@ -149,11 +142,14 @@ ai_provider: openai        # openai, openrouter, gemini, anthropic, ollama, or n
 ai_model: gpt-4o-mini      # optional
 ```
 
-Then set your key as an environment variable (it's never written to a file):
+Then save your key. It goes into Windows Credential Manager, never into a file:
 
 ```powershell
-setx OPENAI_API_KEY "sk-..."
+freedive key set openai
+freedive doctor --ping     # checks the key with one real request
 ```
+
+An environment variable (`setx OPENAI_API_KEY "sk-..."`) works too.
 
 `ollama` runs a model on your own machine, so it needs no key and no internet.
 
