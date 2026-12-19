@@ -53,7 +53,7 @@ function Try-Command($label, $command, $pause = 1) {
     Start-Sleep -Seconds $pause
 }
 
-Try-Command "dry run, Hinglish"   "chrome kholo"   0
+Try-Command "Hinglish phrase"     "chrome kholo"   1
 
 # A risky command with no "yes" typed must be skipped (dry run, so nothing can happen anyway).
 Note ""
@@ -69,7 +69,8 @@ Try-Command "volume up"           "volume badhao"  1
 Try-Command "volume down"         "volume kam karo" 1
 Try-Command "time"                "time kya hai"   0
 Try-Command "screenshot"          "screenshot lo"  1
-Try-Command "multi-step"          "calculator kholo aur volume badhao" 2
+Try-Command "multi-step, Hinglish" "calculator kholo aur volume badhao" 2
+Try-Command "multi-step, English" "open notepad and type meeting notes" 2
 
 Note ""
 Note "--- Please check by eye ---"

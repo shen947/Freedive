@@ -197,7 +197,17 @@ def manage_key(words: list[str]) -> int:
     return 0
 
 
+def _utf8_output() -> None:
+    # Windows uses a legacy code page when output is piped; keep ✓ and — readable.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_output()
     parser = argparse.ArgumentParser(
         prog="freedive",
         description="Talk to your PC in English or Hinglish.",

@@ -120,3 +120,12 @@ def test_no_split_when_a_part_is_unknown(book):
     assert book.match_steps("type rock and roll") is None
     assert book.match_steps("chrome kholo aur kuch bhi karo") is None
     assert book.match_steps("chrome kholo") is None
+
+
+def test_plain_and_joins_known_steps(book):
+    steps = book.match_steps("open notepad and type meeting notes")
+    assert [m.action.name for m in steps] == ["open_app", "type_text"]
+    assert steps[1].action.args == {"text": "meeting notes"}
+    # but not when a part is unknown
+    assert book.match_steps("type salt and pepper") is None
+    assert book.match_steps("search cats and dogs") is None

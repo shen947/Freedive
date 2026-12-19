@@ -1,200 +1,162 @@
 <p align="center">
-  <img src="assets/logo.svg" width="112" alt="Freedive logo">
+  <img src="assets/hero.jpg" width="100%" alt="Freedive: talk to your PC, no gear needed. Commands like open chrome, chrome kholo and shut down hang on a freediver's depth line; hold Ctrl Alt Space to talk.">
 </p>
 
-<h1 align="center">Freedive</h1>
-
 <p align="center">
-  <b>Talk to your PC in English or Hinglish. No gear needed.</b><br>
-  Everyday commands run offline, with no API key and no subscription. AI only when you want it.
+  <b>Free, open source voice control for Windows.</b><br>
+  Everyday commands run on your PC with no API key, no GPU and no subscription.<br>
+  An AI with your own key steps in only when you want it, and shows you its plan first.
 </p>
 
 <p align="center">
   <a href="https://github.com/shen947/freedive/actions"><img alt="CI" src="https://github.com/shen947/freedive/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-teal">
-  <img alt="Windows first" src="https://img.shields.io/badge/platform-Windows-0078D4">
-  <img alt="English + Hinglish" src="https://img.shields.io/badge/speaks-English%20%2B%20Hinglish-orange">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0b0d14?labelColor=11141c">
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0d14?labelColor=11141c">
+  <img alt="Offline by default" src="https://img.shields.io/badge/offline-by%20default-0b0d14?labelColor=11141c">
 </p>
-
----
 
 <p align="center">
-  <img src="assets/demo.gif" width="760" alt="Terminal demo: chrome kholo, youtube pe arijit singh chalao, volume thoda kam karo, a two-step command, and a shutdown that asks first">
+  <img src="assets/demo.gif" width="760" alt="Terminal session: open notepad and type meeting notes, play lo-fi beats on youtube, turn the volume down, chrome kholo, and shut down, which asks first and is declined">
+  <br><sub>The replies are the exact text Freedive printed on Windows in CI. With <code>--voice --hotkey</code>, hold <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd> and say them instead.</sub>
 </p>
-
-Freediving is diving with no gear. Freedive is voice control with no gear: no cloud, no key, no monthly plan for the things you do fifty times a day.
-
-## Why
-
-OpenAI's Skydive lets ChatGPT drive your computer by voice. It's impressive, and it's also:
-
-- **Expensive.** On the $100 plan it's about 5 hours a week, and listening counts against your limit.
-- **All-seeing.** It streams your whole desktop, every window and every monitor, with no way to hide one.
-- **Selective about asking.** It pauses before sending messages or deleting files, but not before submitting a form or approving a purchase.
-
-Most of what people ask a computer to do doesn't need a frontier model. "Open Chrome", "volume down", "lock my PC" just need a good list of phrases. Freedive does those offline, instantly, and saves AI for the rest.
-
-## How Freedive compares
-
-| | Freedive | OpenAI Skydive |
-| --- | --- | --- |
-| Price | Free. AI fallback uses your own key, or none | ChatGPT Pro or Business plans |
-| Everyday commands | Offline phrase rules, instant | Cloud model for everything |
-| What the AI sees | Your words and the list of allowed actions. No screenshots | Live video of your screen |
-| Hide private apps | Blackout list (banks, password managers) | Not available |
-| Asks before | Send, pay, submit, delete, buy, close, shut down | Sending messages, deleting files |
-| Languages | English + Hinglish (Roman or Devanagari input) | Many, via the model |
-| Open source | Yes, MIT | No |
 
 ## Install
 
 Python 3.10+ on Windows 10 or 11.
 
 ```powershell
-pip install "freedive[windows] @ git+https://github.com/shen947/freedive"          # app control
-pip install "freedive[windows,voice] @ git+https://github.com/shen947/freedive"    # + push-to-talk with local Whisper
+pip install "freedive[windows,voice] @ git+https://github.com/shen947/freedive"
+freedive doctor            # checks your setup and says exactly what to fix
+freedive --voice --hotkey  # hold Ctrl+Alt+Space anywhere and talk
 ```
 
-A PyPI release (`pip install freedive`) is coming with v0.1.
+Prefer typing? Run `freedive` and type commands, or `freedive "open chrome"` for just one.
 
-From source:
+## What leaves your PC
 
-```powershell
-git clone https://github.com/shen947/freedive
-cd freedive
-pip install -e ".[windows,voice,dev]"
-```
-
-## Use it
-
-```powershell
-freedive doctor                  # check your setup first; it says exactly what to fix
-freedive                         # type commands in a prompt
-freedive "chrome kholo"          # one command
-freedive --voice                 # press Enter, talk, press Enter
-freedive --voice --hotkey        # hold Ctrl+Alt+Space anywhere in Windows and talk
-freedive --voice --speak         # ...and hear the reply
-freedive --dry-run "pc band karo"   # show what would happen, do nothing
-freedive --explain "awaaz badhao"   # show which rule matched
-freedive phrases                 # everything it understands
-freedive history                 # what it did recently (stored only on your PC)
-freedive key set openai          # save an AI key in Windows Credential Manager
-freedive doctor --ping           # make one real AI request to test the key
-freedive init                    # create ~/.freedive/config.yaml
-```
-
-Don't know the exact words? Freedive suggests the closest phrases it knows.
-
-### Things you can say
-
-| Do this | English | Hinglish |
+| | Stays on your PC | Leaves your PC |
 | --- | --- | --- |
-| Open an app, folder or site | open chrome, open my downloads, open github.com | chrome kholo, downloads folder kholo |
-| Close an app | close spotify | spotify band karo |
-| Volume | volume up, turn the volume down, mute | awaaz badhao, volume kam karo, awaaz band karo |
-| Brightness | brightness up, dim the screen | brightness badhao, roshni kam karo |
-| Music and video | pause, next song, previous track | gaana roko, agla gaana |
-| YouTube | play lo-fi beats on youtube | youtube pe arijit chalao |
-| Google | search for weather in mumbai | google pe weather search karo |
-| Typing | type Hello, how are you? | kal milte hain likho |
-| Windows | minimize, maximize, switch window, show desktop | window chhota karo, desktop dikhao |
-| PC | lock my pc, take a screenshot, restart | lock karo, screenshot lo, pc band karo |
-| Time | what time is it, what's the date | time kya hai, aaj ki date |
-| Several steps | open spotify and then next song | notepad kholo aur usme shopping list likho |
+| Your voice | Transcribed locally by Whisper, then discarded | Never |
+| Everyday commands | Matched by local phrase rules | Never |
+| Screenshots, window titles, files | Never collected | Never |
+| A command no rule knows | | Only if you turn on the AI: the words of that command go to the provider you chose, with your key |
+| Passwords, OTPs, PINs, card or ID numbers | | Never, even with the AI on |
 
-Spelling doesn't matter much: *kholo, khol do, open karo, kolo* all work, and so does *क्रोम खोलो*. Small typos are caught by fuzzy matching.
+No servers, no accounts, no telemetry. Details in [PRIVACY.md](PRIVACY.md).
 
-## How it works
+## Things you can say
+
+| Do this | Say |
+| --- | --- |
+| Open an app, folder or site | open chrome · open my downloads · open github.com |
+| Close an app | close spotify |
+| Volume and brightness | turn the volume down · mute · dim the screen |
+| Music and video | pause · next song · play lo-fi beats on youtube |
+| Search | search for flights to lisbon |
+| Type for you | type See you at 10, thanks |
+| Windows | minimize · switch window · show desktop |
+| Several steps at once | open notepad and type meeting notes |
+| Your PC | lock my pc · take a screenshot · what time is it · shut down |
+
+Small typos are fine, and Freedive suggests the closest phrase when it doesn't know one.
+
+### Speak your language
+
+Phrase packs are plain YAML, so any language can be added. Freedive ships with English and Hinglish, which is Hindi written the way people text it. You can type or say it in Roman or Hindi script:
+
+| English | Hinglish |
+| --- | --- |
+| open chrome | chrome kholo · क्रोम खोलो |
+| turn the volume down | volume thoda kam karo |
+| play arijit singh on youtube | youtube pe arijit singh chalao |
+| open notepad and type a list | notepad kholo aur usme list likho |
+
+Want your language? [Teach Freedive a phrase](https://github.com/shen947/freedive/issues/new?template=phrase_request.yml) or add a pack ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## You stay in charge
+
+Freedive presses keys on your computer, so it asks before anything that matters. You answer by typing, never by voice, so a video playing nearby can't say yes for you.
 
 ```text
- voice / text ─▶ Whisper (local) ─▶ normalize Hinglish ─▶ phrase rules ──match──▶ ┐
-                                                            │                    │
-                                                         no match                ▼
-                                                            └──▶ AI (your key) ─▶ safety gate ─▶ Windows
+freedive> shut down
+  ? shutdown — shut down the pc in 30 seconds
+    Go ahead? [y/N] haan/nahi: n
+  – Okay, not doing that.
 ```
 
-1. **Normalize.** Lowercase, Devanagari to Roman, spelling variants to one form (*khol do → kholo*), drop filler words (*please, zara, yaar*).
-2. **Rules.** YAML phrase packs with slots: `"{app} kholo"`, `"youtube pe {query} chalao"`. Fixed phrases win over slot phrases, then fuzzy matching catches typos.
-3. **AI fallback (optional).** Only on a miss. The model gets your words and the action catalog, nothing else, and must answer with a plan of at most 5 allowed actions.
-4. **Safety gate.** Every action, from a rule or the AI, is checked: the blackout list blocks private apps, and risky actions wait for a yes.
-
-## Safety and privacy
-
-Freedive presses keys on your computer, so it is careful by design:
-
-- **Asks before anything that matters:** sending, paying, submitting, deleting, buying, closing apps, shutting down, or any command where you said one of those words. You answer by typing, never by voice, so a video playing nearby can't say yes for you.
-- **Push-to-talk only.** It never listens unless you hold the key or press Enter.
+- **Asks first** before sending, paying, submitting, deleting, buying, closing apps or shutting down, and before typing into a terminal.
+- **Push-to-talk only.** It never listens unless you hold the keys or press Enter.
 - **Blackout list.** Banking sites and password managers are never opened, typed into or sent keys.
-- **The AI is boxed in.** It can only choose from 25 fixed actions, sees only your words (no screenshots, window titles or files), and its whole plan is shown to you before anything runs.
-- **Private things stay private.** Anything mentioning passwords, OTPs, PINs, Aadhaar or long numbers is never sent to the AI.
-- **Stop any time.** Hold Esc to stop a multi-step command between steps.
-- **Web and email links only.** No `file:`, `javascript:` or app links, even if the AI asks.
-- **No telemetry.** No servers, no accounts. History stays in a local file you can delete.
-
-Details: [SECURITY.md](SECURITY.md) (threat model, how to report a problem) and [PRIVACY.md](PRIVACY.md).
-
-## AI fallback
-
-Off by default. To turn it on, run `freedive init` and edit `~/.freedive/config.yaml`:
-
-```yaml
-ai_provider: openai        # openai, openrouter, gemini, anthropic, ollama, or none
-ai_model: gpt-4o-mini      # optional
-```
-
-Then save your key. It goes into Windows Credential Manager, never into a file:
-
-```powershell
-freedive key set openai
-freedive doctor --ping     # checks the key with one real request
-```
-
-An environment variable (`setx OPENAI_API_KEY "sk-..."`) works too.
-
-`ollama` runs a model on your own machine, so it needs no key and no internet.
-
-When no phrase matches, Freedive asks the AI for a plan, shows it to you, and runs it only if you say yes:
+- **Hold Esc** to stop a multi-step command between steps.
+- **The AI is boxed in.** It picks from 25 fixed actions, sees only your words, and its whole plan is shown before anything runs:
 
 ```text
-freedive> open notepad and write a shopping list
+freedive> open notepad and write a shopping list for the weekend
   AI plan (Opening Notepad and typing your list):
     1. open_app(app="notepad")
     2. type_text(text="Shopping list")
-    Run this plan? [y/N] haan/nahi: haan
-  ✓ Opening Notepad
-  ? type_text(text="Shopping list") — planned by the AI
-    Go ahead? [y/N] haan/nahi: y
-  ✓ Typed 13 characters
+    Run this plan? [y/N] haan/nahi: y
 ```
 
-## Add your own phrases
+The threat model, and the independent review it passed, are in [SECURITY.md](SECURITY.md).
 
-Drop a YAML file in `~/.freedive/packs/`:
+## AI fallback
+
+Off by default. Turn it on with your own key from OpenAI, OpenRouter, Gemini or Anthropic, or run a model on your own PC with Ollama and keep everything offline:
+
+```powershell
+freedive init                 # creates ~/.freedive/config.yaml; set ai_provider there
+freedive key set openai       # stored in Windows Credential Manager, never in a file
+freedive doctor --ping        # one real request to check the key
+```
+
+## How Freedive compares
+
+| | Freedive | OpenAI Skydive |
+| --- | --- | --- |
+| Price | Free; optional AI with your own key | ChatGPT Pro or Business plans; listening counts against usage |
+| Works without internet | Yes, for everyday commands | No |
+| What the AI sees | Your words and the list of allowed actions | Live video of your screen |
+| Hide private apps | Blackout list | Not offered at launch |
+| Asks before | Send, pay, submit, delete, buy, close, shut down, typing into terminals | Sending messages, deleting files |
+| Understands the screen | Not yet (planned, without screenshots) | Yes |
+| Open source | Yes, MIT | No |
+
+Freedive is an independent project and is not affiliated with OpenAI.
+
+## Limitations
+
+- **It doesn't see your screen yet,** so it can't click a button by name. That's next, using Windows UI Automation and no screenshots.
+- **Windows only** for real actions. Elsewhere it runs as a dry run.
+- **Early.** The safety rules and phrase matching are covered by 130+ tests and run on Windows in CI, but more real machines will find more edge cases. An [issue](https://github.com/shen947/freedive/issues) with your `freedive doctor` output helps a lot.
+- **Approved means done.** A confirmation is only as good as the read before the yes.
+
+## Commands
+
+```powershell
+freedive                         # type commands in a prompt
+freedive "chrome kholo"          # one command
+freedive --voice [--hotkey] [--speak]
+freedive --dry-run --explain "pc band karo"   # show the matched rule, do nothing
+freedive phrases | history | doctor | init
+freedive key set|remove <provider>
+```
+
+Your own phrases go in `~/.freedive/packs/*.yaml`. They can add phrases but can't override built-in ones:
 
 ```yaml
 name: my-phrases
 intents:
-  open_work:
+  start_work:
     action: open_app
     args: {app: vs code}
-    hinglish:
-      - office ka kaam shuru karo
-  open_any:
-    action: open_app
-    en:
-      - fire up {app}
+    en: [start my work day]
 ```
 
-Good packs for everyone are welcome as pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Contributing
 
-## Status
-
-**v0.1, early preview.** The rules engine, safety gate and AI fallback are covered by 90+ tests that run on Windows and Linux in CI. The Windows actions themselves (opening apps, volume, typing) still need testing on more real machines: if something doesn't work on yours, [open an issue](https://github.com/shen947/freedive/issues) with the output of `freedive doctor`.
-
-Next up: spoken replies, clicking buttons by name (Windows UI Automation, still no screenshots), a step-by-step mode with undo, and a tray app with an installer.
+The most useful help is teaching Freedive how people actually talk, in any language. See [CONTRIBUTING.md](CONTRIBUTING.md). To check it on your PC, run `scripts\windows-smoke-test.ps1` and share the report.
 
 ## License
 
-MIT. Freedive is an independent project and is not affiliated with, endorsed by or connected to OpenAI. "Skydive" and "ChatGPT" are used only to describe what Freedive is compared with.
-
-Built by [Shubham Singh](https://github.com/shen947), with Claude as co-author.
+MIT. Built by [Shubham Singh](https://github.com/shen947), with Claude as co-author.

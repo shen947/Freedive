@@ -17,7 +17,7 @@ from freedive.normalize import normalize
 _SLOT = re.compile(r"\{(\w+)\}")
 FUZZY_THRESHOLD = 88
 # Words that join two commands: "chrome kholo aur volume badhao", "open x and then y"
-_JOINERS = re.compile(r"\s+(?:aur phir|aur fir|aur|phir|fir|and then|then|uske baad|,\s*and)\s+", re.I)
+_JOINERS = re.compile(r"\s+(?:aur phir|aur fir|aur|phir|fir|and then|and|then|uske baad|,\s*and)\s+", re.I)
 _LEADING_FILLER = re.compile(r"^(?:usme|isme|us mein|is mein|wahan|there|in it)\s+", re.I)
 
 
