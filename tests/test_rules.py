@@ -29,6 +29,7 @@ def book():
         ("volume thoda kam karo", "volume_down", {}),
         ("awaaz badhao yaar", "volume_up", {}),
         ("awaz badao", "volume_up", {}),
+        ("chrom khol", "open_app", {"app": "chrome"}),
         ("awaaz band karo", "mute", {}),
         ("youtube pe arijit singh chalao", "play_youtube", {"query": "arijit singh"}),
         ("arijit singh youtube pe lagao", "play_youtube", {"query": "arijit singh"}),

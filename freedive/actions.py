@@ -6,6 +6,7 @@ else is rejected, so a confused model can't invent a dangerous command.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 
@@ -53,7 +54,7 @@ CATALOG: dict[str, ActionSpec] = {
 class Action:
     name: str
     args: dict[str, str] = field(default_factory=dict)
-    source: str = "rule"  # "rule" or "ai"
+    source: str = "rule"  # "rule" (built-in pack), "pack" (your own pack) or "ai"
 
     @property
     def spec(self) -> ActionSpec:
@@ -62,7 +63,7 @@ class Action:
     def describe(self) -> str:
         if not self.args:
             return self.name
-        inner = ", ".join(f'{k}="{v}"' for k, v in self.args.items())
+        inner = ", ".join(f'{k}="{strip_control(v)}"' for k, v in self.args.items())
         return f"{self.name}({inner})"
 
 
@@ -80,4 +81,16 @@ def validate(action: Action) -> str | None:
     for key, value in action.args.items():
         if not isinstance(value, str) or len(value) > 500:
             return f"argument '{key}' must be text under 500 characters"
+        if CONTROL_CHARS.search(value):
+            # A newline in typed text would press Enter and skip the "send?" check;
+            # escape codes could rewrite what the terminal shows.
+            return f"argument '{key}' contains control characters (like a hidden Enter)"
     return None
+
+
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
+def strip_control(text: str) -> str:
+    """Remove characters that can press keys or fake what the terminal shows."""
+    return CONTROL_CHARS.sub(" ", text)

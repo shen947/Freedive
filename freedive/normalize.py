@@ -24,6 +24,8 @@ FILLERS = {
 # Multi-word variants first (longest first), then single words.
 PHRASE_VARIANTS = {
     "khol do": "kholo",
+    "kholo do": "kholo",
+    "kholo dena": "kholo",
     "khol dena": "kholo",
     "open karo": "kholo",
     "open kar do": "kholo",
@@ -64,7 +66,7 @@ PHRASE_VARIANTS = {
 }
 
 WORD_VARIANTS = {
-    "kolo": "kholo", "kholdo": "kholo", "khlo": "kholo",
+    "kolo": "kholo", "kholdo": "kholo", "khlo": "kholo", "khol": "kholo",
     "kro": "karo", "kr": "kar", "krdo": "kar do", "kardo": "kar do",
     "bnd": "band", "bandh": "band",
     "chalado": "chalao", "lagao": "chalao", "chlao": "chalao", "bajao": "chalao",

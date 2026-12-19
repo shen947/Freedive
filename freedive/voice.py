@@ -23,6 +23,23 @@ class VoiceUnavailable(Exception):
     pass
 
 
+def hold_to_talk(listener: Listener, combo: str) -> str:
+    """Wait for the key combo, record while it's held, return the transcript.
+
+    Works anywhere in Windows, not just in the terminal. Push-to-talk (never
+    always-listening) means a video or a song playing nearby can't give orders.
+    """
+    try:
+        import keyboard  # noqa: PLC0415
+    except ImportError as exc:
+        raise VoiceUnavailable('The hotkey needs: pip install "freedive[voice]"') from exc
+    keys = [k.strip() for k in combo.split("+") if k.strip()]
+    if not keys:
+        raise VoiceUnavailable(f"'{combo}' isn't a key combination")
+    keyboard.wait(combo, suppress=False, trigger_on_release=False)
+    return listener.listen_while(lambda: all(keyboard.is_pressed(k) for k in keys))
+
+
 class Listener:
     def __init__(self, model_size: str = "small"):
         try:
@@ -63,6 +80,16 @@ class Listener:
             beam_size=1,
         )
         return " ".join(s.text.strip() for s in segments).strip()
+
+    def listen_while(self, keep_going) -> str:
+        """Record while keep_going() is true (checked every 20 ms), then transcribe."""
+        import time  # noqa: PLC0415
+
+        def wait():
+            while keep_going():
+                time.sleep(0.02)
+
+        return self.listen_once(wait)
 
     def listen_once(self, wait_for_stop) -> str:
         """Record until wait_for_stop() returns, then transcribe."""

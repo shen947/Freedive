@@ -25,9 +25,9 @@ dependencies = [
 
 [project.optional-dependencies]
 windows = ["pyautogui>=0.9.54", "pillow>=10.0"]
-voice = ["faster-whisper>=1.0", "sounddevice>=0.4", "numpy>=1.24"]
+voice = ["faster-whisper>=1.0", "sounddevice>=0.4", "numpy>=1.24", "keyboard>=0.13.5", "pyttsx3>=2.90"]
 all = ["freedive[windows,voice]"]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "ruff>=0.6"]
 
 [project.scripts]
 freedive = "freedive.cli:main"
@@ -44,3 +44,14 @@ freedive = ["packs/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "UP"]
+ignore = ["S101", "S603", "S607", "S606", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]

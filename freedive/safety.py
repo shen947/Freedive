@@ -48,8 +48,12 @@ class SafetyGate:
         if not name:
             return None
         lowered = name.lower()
+        looks_like_web = "." in lowered or "/" in lowered
         for entry in self.blackout:
             if re.search(rf"(?<!\w){re.escape(entry)}(?!\w)", lowered):
+                return entry
+            # Domains glue words together: "hdfcbank.com" must still match "bank".
+            if looks_like_web and entry.replace(" ", "") in lowered.replace(" ", ""):
                 return entry
         return None
 
@@ -77,6 +81,8 @@ class SafetyGate:
             reasons.append("you said " + ", ".join(sorted(words)))
         if action.source == "ai" and action.name in {"type_text", "close_app", "open_url"}:
             reasons.append("planned by the AI")
+        if action.source == "pack" and action.name in {"type_text", "open_url", "close_app"}:
+            reasons.append("it comes from one of your own phrase packs")
         if action.name == "open_app" and resolve(action.args.get("app", "")) is None:
             reasons.append("it's not an app Freedive knows")
 
@@ -104,6 +110,29 @@ def unsafe_app_name(name: str) -> str | None:
     if re.search(r"\.(exe|bat|cmd|ps1|vbs|js|msi|lnk|scr|hta|com)$", lowered):
         return f"Freedive won't run program files directly ('{name}')"
     return None
+
+
+_SECRET_WORDS = re.compile(
+    r"\b(password|passcode|pass word|otp|pin|cvv|upi pin|atm pin|aadhaar|aadhar|pan card|"
+    r"account number|card number|ifsc|secret|api key|token)\b",
+    re.I,
+)
+_LONG_NUMBER = re.compile(r"(?:\d[\s-]?){9,}")
+
+
+def private_reason(text: str) -> str | None:
+    """Why this text should not be sent to an online AI, or None if it's fine."""
+    m = _SECRET_WORDS.search(text)
+    if m:
+        return f"it mentions '{m.group(0).lower()}'"
+    if _LONG_NUMBER.search(text):
+        return "it has a long number (card, account or ID numbers stay on your PC)"
+    return None
+
+
+def redact(text: str) -> str:
+    """For logs: hide digits that could be codes or account numbers."""
+    return re.sub(r"\d{3,}", lambda m: "#" * len(m.group(0)), text)
 
 
 def _risky_words_in(text: str) -> set[str]:

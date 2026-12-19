@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import time
+from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
-from freedive import llm
+from freedive import history, llm
 from freedive.actions import Action, validate
 from freedive.config import Config
 from freedive.executor import ActionError, Executor, default_executor
-from freedive.rules import Match, RuleBook
-from freedive.safety import SafetyGate
+from freedive.rules import Match, RuleBook, suggest
+from freedive.safety import SafetyGate, private_reason
 
 ConfirmFn = Callable[[Action, str], bool]
+PlanConfirmFn = Callable[[list[Action], str], bool]
 
 
 @dataclass
@@ -29,10 +32,30 @@ class Outcome:
     match: Match | None = None
     steps: list[Step] = field(default_factory=list)
     say: str = ""
+    suggestions: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
         return bool(self.steps) and all(s.status == "done" for s in self.steps)
+
+
+class RateLimiter:
+    def __init__(self, per_minute: int):
+        self.per_minute = per_minute
+        self.calls: deque[float] = deque()
+
+    def allow(self, now: float | None = None) -> bool:
+        now = time.monotonic() if now is None else now
+        while self.calls and now - self.calls[0] > 60:
+            self.calls.popleft()
+        if len(self.calls) >= self.per_minute:
+            return False
+        self.calls.append(now)
+        return True
+
+
+def _deny(*_args) -> bool:
+    return False
 
 
 class Freedive:
@@ -42,9 +65,17 @@ class Freedive:
         self.executor = executor or default_executor(dry_run)
         self.rules = rules or RuleBook.load([self.cfg.packs_dir])
         self.gate = SafetyGate(self.cfg.blackout, self.cfg.confirm_risky)
+        self.limiter = RateLimiter(self.cfg.ai_max_calls_per_minute)
 
-    def handle(self, utterance: str, confirm: ConfirmFn | None = None) -> Outcome:
-        confirm = confirm or (lambda action, reason: False)
+    def handle(self, utterance: str, confirm: ConfirmFn | None = None,
+               confirm_plan: PlanConfirmFn | None = None) -> Outcome:
+        out = self._handle(utterance, confirm or _deny, confirm_plan or _deny)
+        if self.cfg.history and (out.steps or out.route != "none"):
+            history.record(self.cfg.history_path, out)
+        return out
+
+    def _handle(self, utterance: str, confirm: ConfirmFn, confirm_plan: PlanConfirmFn) -> Outcome:
+        utterance = utterance.strip()[:500]
         match = self.rules.match(utterance)
         if match:
             out = Outcome(utterance, "rule", match)
@@ -52,8 +83,17 @@ class Freedive:
             return out
 
         if not self.cfg.ai_enabled:
-            return Outcome(utterance, "none",
-                           say="I don't know that one yet. Try 'freedive phrases', add it to a pack, or turn on the AI fallback.")
+            return Outcome(utterance, "none", say="I don't know that one yet.",
+                           suggestions=suggest(self.rules.templates, utterance))
+
+        if self.cfg.ai_block_private:
+            reason = private_reason(utterance)
+            if reason:
+                return Outcome(utterance, "none",
+                               say=f"Not sending that to the AI: {reason}. Add a phrase for it instead.")
+        if not self.limiter.allow():
+            return Outcome(utterance, "ai", say="Too many AI requests this minute. Wait a moment and try again.")
+
         try:
             plan = llm.ask(utterance, self.cfg)
         except llm.AIError as exc:
@@ -61,6 +101,11 @@ class Freedive:
         out = Outcome(utterance, "ai", say=plan.say)
         if plan.rejected:
             out.say = (out.say + " " if out.say else "") + f"(ignored {len(plan.rejected)} invalid step(s))"
+        if not plan.actions:
+            return out
+        if self.cfg.ai_confirm_plans and not confirm_plan(plan.actions, plan.say):
+            out.steps.append(Step(plan.actions[0], "skipped", "Okay, not running the AI's plan."))
+            return out
         for action in plan.actions:
             step = self._run(action, utterance, confirm)
             out.steps.append(step)
@@ -72,7 +117,11 @@ class Freedive:
         problem = validate(action)
         if problem:
             return Step(action, "blocked", problem)
-        verdict = self.gate.check(action, utterance, self.executor.active_window_title())
+        try:
+            window = self.executor.active_window_title()
+        except Exception:  # noqa: BLE001 - if we can't tell, assume the worst below
+            window = None
+        verdict = self.gate.check(action, utterance, window)
         if not verdict.allowed:
             return Step(action, "blocked", f"Blocked: {verdict.reason}")
         if verdict.needs_confirm and not confirm(action, verdict.reason):
