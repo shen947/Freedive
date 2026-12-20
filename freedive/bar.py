@@ -250,8 +250,9 @@ class TkView:  # pragma: no cover - needs a real screen; the windows-real CI job
                     self.entry.delete(0, "end")
                     self.entry.configure(fg=TEXT)
 
-            self.entry.bind("<FocusIn>", clear_hint)
             self.entry.bind("<Key>", clear_hint, add="+")
+            self.entry.bind("<Button-1>", clear_hint, add="+")
+            self.entry.icursor(0)
             c.create_window(50, 36, window=self.entry, anchor="w", width=WIDTH - 250, height=30)
             c.create_text(WIDTH - 24, 36, text="Enter to run · Esc to hide", fill=MUTED, font=self.f_small,
                           anchor="e")

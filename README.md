@@ -47,6 +47,15 @@ Prefer typing? `freedive --bar` opens the bar with a box to type in. `freedive` 
 - **Private history.** A local log of what ran, with typed text, secrets and numbers hidden. Nothing is uploaded, ever.
 - **Checks itself.** `freedive doctor` says what's missing in plain words, and `--dry-run --explain` shows what a command would do without doing it.
 
+## The Freedive bar
+
+<p align="center">
+  <img src="assets/freedive-bar.png" width="640" alt="The Freedive bar on Windows, in three states: Listening while you hold Ctrl Alt Space; Opening Notepad, Typed 13 characters after a command; and an amber card, Shut down the PC in 30 seconds, with a box to type yes to go ahead.">
+  <br><sub>Screenshots of the real bar, taken on Windows by the CI job on every push.</sub>
+</p>
+
+Run `freedive --bar --voice --hotkey`. The bar stays out of the way until you hold the keys, then shows what it heard and what it did. Risky steps turn it into an amber card that waits for you to type yes. `freedive --bar` alone gives you a box to type commands into.
+
 ## How it works
 
 ```mermaid
