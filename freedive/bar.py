@@ -115,7 +115,7 @@ def _font_families():
     return ("DejaVu Sans", "DejaVu Sans Mono")
 
 
-class TkView:
+class TkView:  # pragma: no cover - needs a real screen; the windows-real CI job opens it and screenshots it
     """The real window. Borderless, always on top, rounded, draggable."""
 
     def __init__(self, bar: Bar):

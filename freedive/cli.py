@@ -183,7 +183,7 @@ def bar_mode(app: Freedive, explain: bool, speaker: Speaker, voice: bool, use_ho
     bar.on_command = run_text
     _warnings(app)
 
-    if voice:
+    if voice:  # pragma: no cover - needs a microphone and a real keyboard hook
         from freedive.voice import Listener, VoiceUnavailable, hold_to_talk  # noqa: PLC0415
 
         try:
