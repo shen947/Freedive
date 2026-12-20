@@ -10,9 +10,10 @@ from freedive.actions import Action, strip_control
 from freedive.config import HOME, Config
 from freedive.core import Freedive, Outcome
 from freedive.rules import RuleBook
+from freedive.safety import CONFIRM_WORDS
 
 ICONS = {"done": "✓", "skipped": "–", "blocked": "✗", "failed": "!"}
-YES = {"y", "yes", "haan", "ha", "han", "haa", "ok", "kar do", "karo"}
+YES = CONFIRM_WORDS
 
 
 def _print(text: str = "") -> None:
@@ -144,6 +145,84 @@ def voice_loop(app: Freedive, explain: bool, speaker: Speaker, use_hotkey: bool)
         show(app.handle(heard, ask_yes_no, ask_plan), explain, speaker)
 
 
+def bar_mode(app: Freedive, explain: bool, speaker: Speaker, voice: bool, use_hotkey: bool) -> int:
+    """The Freedive bar: a small window near the bottom of the screen.
+
+    Without --voice you type commands into it. With --voice --hotkey it appears
+    while you talk and shows what happened. Either way, risky steps show a card
+    that needs a typed yes.
+    """
+    from freedive.bar import Bar, available  # noqa: PLC0415
+
+    if not available():
+        _print("Can't open the Freedive bar here (it needs Tkinter, which comes with Python from python.org, "
+               "and a screen). Using the terminal instead.")
+        return voice_loop(app, explain, speaker, use_hotkey) if voice else repl(app, explain, speaker)
+
+    bar = Bar(typing=not voice)
+
+    def confirm(action: Action, reason: str) -> bool:
+        reason = strip_control(reason)
+        why = f"Asking because {reason}." if reason and reason != action.spec.description.lower() else ""
+        _print(f"  ? {action.human()}  (answer in the Freedive bar)")
+        return bar.ask(action.human(), why)
+
+    def approve_plan(actions: list[Action], say: str) -> bool:
+        _print("  AI plan shown in the Freedive bar")
+        return bar.ask("Run the AI's plan?", strip_control(say), [a.describe() for a in actions])
+
+    def run_text(text: str) -> None:
+        if text.lower() in {"exit", "quit", "bye", "band karo freedive"}:
+            bar.close()
+            return
+        _print(f"freedive> {strip_control(text)}")
+        outcome = app.handle(text, confirm, approve_plan)
+        show(outcome, explain, speaker)
+        bar.outcome(outcome)
+
+    bar.on_command = run_text
+    _warnings(app)
+
+    if voice:
+        from freedive.voice import Listener, VoiceUnavailable, hold_to_talk  # noqa: PLC0415
+
+        try:
+            _print(f"Loading Whisper ({app.cfg.whisper_model})... the first run downloads the model.")
+            listener = Listener(app.cfg.whisper_model)
+        except VoiceUnavailable as exc:
+            _print(str(exc))
+            return 1
+        if not use_hotkey:
+            _print("The bar listens with a hotkey; add --hotkey.")
+            return 2
+
+        def listen_forever() -> None:
+            _print(f"Hold {app.cfg.hotkey} and talk; let go when you're done. Ctrl+C here to quit.")
+            try:
+                while True:
+                    heard = hold_to_talk(listener, app.cfg.hotkey, on_start=bar.listening)
+                    if not heard:
+                        bar.message("Didn't catch that. Hold the keys a little longer.")
+                        continue
+                    bar.working(heard)
+                    run_text(heard)
+            except VoiceUnavailable as exc:
+                _print(str(exc))
+            finally:
+                bar.close()
+
+        import threading  # noqa: PLC0415
+
+        threading.Thread(target=listen_forever, daemon=True).start()
+    else:
+        _print("Freedive bar is open at the bottom of your screen. Type 'exit' in it, or Ctrl+C here, to quit.")
+    try:
+        bar.run()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def list_phrases(rules: RuleBook, limit: int | None = None) -> None:
     for intent, phrases in rules.examples().items():
         shown = phrases[:limit] if limit else phrases
@@ -213,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     _utf8_output()
     parser = argparse.ArgumentParser(
         prog="freedive",
-        description="Talk to your PC in English or Hinglish.",
+        description="Control Windows with your voice or by typing. English first; Hinglish built in.",
         epilog='Commands: init, doctor [--ping], phrases, history, key set|remove <provider>. '
         'Example: freedive "chrome kholo"',
     )
@@ -221,6 +300,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--voice", action="store_true", help="talk instead of typing (local Whisper)")
     parser.add_argument("--hotkey", action="store_true", help="with --voice: hold a key combo to talk")
     parser.add_argument("--speak", action="store_true", help="say replies out loud")
+    parser.add_argument("--bar", action="store_true",
+                        help="use the Freedive bar, a small window near the bottom of the screen")
     parser.add_argument("--dry-run", action="store_true", help="show what would happen, do nothing")
     parser.add_argument("--explain", action="store_true", help="show which rule matched")
     parser.add_argument("--yes", action="store_true", help="skip confirmations for this one command (careful)")
@@ -258,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
     app = Freedive(cfg, dry_run=args.dry_run)
     speaker = Speaker(args.speak or cfg.speak)
 
+    if args.bar:
+        return bar_mode(app, args.explain, speaker, args.voice, args.hotkey)
     if args.voice:
         return voice_loop(app, args.explain, speaker, args.hotkey)
     if words:

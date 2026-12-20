@@ -153,3 +153,42 @@ def test_missing_key_and_bad_reply(monkeypatch):
 def test_ai_disabled():
     with pytest.raises(llm.AIError, match="No AI provider"):
         llm.ask("hi", config.Config())
+
+
+def test_bar_falls_back_to_terminal_without_a_screen(capsys, answers, monkeypatch):
+    import freedive.bar
+    monkeypatch.setattr(freedive.bar, "available", lambda: False)
+    answers.extend(["volume badhao", "exit"])
+    code, out = run(capsys, "--dry-run", "--bar")
+    assert code == 0 and "Can't open the Freedive bar" in out and "volume_up" in out
+
+
+def test_bar_mode_runs_commands_and_asks_in_the_bar(capsys, monkeypatch):
+    import freedive.bar
+
+    class Script:
+        def __init__(self, bar):
+            self.bar = bar
+
+        def start(self, first):
+            assert first.kind == "input"
+            self.bar.on_command("volume badhao")
+            # a risky command: the bar answers "no"
+            import threading
+            t = threading.Thread(target=self.bar.on_command, args=("shut down",))
+            t.start()
+            while True:
+                state, reply = self.bar.q.get()
+                if reply is not None:
+                    box, done = reply
+                    box["answer"] = "no"
+                    done.set()
+                    break
+            t.join(5)
+            self.bar.on_command("exit")
+            assert self.bar.q.get()[0].kind in {"result", "close"}
+
+    monkeypatch.setattr(freedive.bar, "available", lambda: True)
+    monkeypatch.setattr(freedive.bar, "TkView", Script)
+    code, out = run(capsys, "--dry-run", "--bar")
+    assert code == 0 and "volume_up" in out and "not doing that" in out

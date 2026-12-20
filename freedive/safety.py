@@ -27,6 +27,9 @@ RISKY_WORDS = {
     "mitao", "khareedo", "kharido", "order karo", "submit karo",
 }
 
+# Typed answers that count as yes to a confirmation. Anything else is no.
+CONFIRM_WORDS = {"y", "yes", "haan", "ha", "han", "haa", "ok", "kar do", "karo"}
+
 DEFAULT_BLACKOUT = [
     "bank", "netbanking", "net banking", "paytm", "phonepe", "gpay", "google pay",
     "1password", "bitwarden", "keepass", "lastpass", "dashlane", "password",

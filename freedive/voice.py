@@ -23,7 +23,7 @@ class VoiceUnavailable(Exception):
     pass
 
 
-def hold_to_talk(listener: Listener, combo: str) -> str:
+def hold_to_talk(listener: Listener, combo: str, on_start=None) -> str:
     """Wait for the key combo, record while it's held, return the transcript.
 
     Works anywhere in Windows, not just in the terminal. Push-to-talk (never
@@ -37,6 +37,8 @@ def hold_to_talk(listener: Listener, combo: str) -> str:
     if not keys:
         raise VoiceUnavailable(f"'{combo}' isn't a key combination")
     keyboard.wait(combo, suppress=False, trigger_on_release=False)
+    if on_start is not None:
+        on_start()
     return listener.listen_while(lambda: all(keyboard.is_pressed(k) for k in keys))
 
 

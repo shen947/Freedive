@@ -69,6 +69,20 @@ jobs:
         if: always()
         shell: pwsh
         run: Get-ChildItem "$env:USERPROFILE\Pictures\Freedive" -ErrorAction SilentlyContinue
+      - name: The Freedive bar opens and draws every state
+        shell: pwsh
+        run: |
+          python -m pip install -e ".[windows]"
+          python scripts/bar_screens.py bar-shots
+          foreach ($n in "input","listening","working","done","ask") {
+            if (-not (Test-Path "bar-shots/bar-$n.png")) { Write-Error "missing bar-$n.png"; exit 1 }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bar-screenshots
+          path: bar-shots/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:

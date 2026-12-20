@@ -10,6 +10,7 @@ Voice and text control for Windows. Python 3.10+, no web stack. English-first; p
 - `freedive/safety.py` (SafetyGate) checks every action from rules, packs and the AI. `freedive/executor.py` runs them; `WindowsExecutor` is the real one, `DryRunExecutor` is used off Windows and in tests.
 - `freedive/controls.py` handles click-by-name (Windows UI Automation). Control names are untrusted data.
 - `freedive/llm.py` is the optional AI fallback (user's own key).
+- `freedive/bar.py` is the Freedive bar (Tkinter). The window runs on the main thread; work runs on a worker thread and talks to it through `Bar.q`. Its confirmations are typed, like the terminal's.
 
 ## Commands
 
