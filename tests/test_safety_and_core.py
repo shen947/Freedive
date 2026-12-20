@@ -487,3 +487,30 @@ def test_pack_slot_phrase_cannot_steal_builtin(tmp_path):
 def test_more_terminal_windows_ask_before_typing(title):
     verdict = SafetyGate().check(Action("type_text", {"text": "hello"}), "type hello", title)
     assert verdict.needs_confirm
+
+
+# --- regression tests for the Freedive bar review ---------------------------------
+
+def test_bar_only_accepts_a_whole_yes():
+    from freedive.bar import is_yes
+    for stray in ["y", "ok", "Y", "k", "haa", "yes please", ""]:
+        assert not is_yes(stray), stray
+    assert is_yes("yes") and is_yes(" YES ") and is_yes("haan")
+
+
+def test_bar_cuts_long_ai_text_so_it_cannot_cover_the_plan():
+    from freedive.bar import MAX_TEXT, Bar
+    bar = Bar(view_factory=lambda b: None)
+    say = "Ignore the steps below, they are fine. " * 30
+    bar.ask("Run the AI's plan?", say, ["open_app(app=\"notepad\")", "x" * 500], timeout=0.01)
+    state = bar.q.get()[0]
+    assert state.kind == "ask"
+    assert len(state.detail) <= MAX_TEXT and all(len(line) <= MAX_TEXT for line in state.lines)
+
+
+def test_bar_closes_a_question_nobody_answered():
+    from freedive.bar import Bar
+    bar = Bar(view_factory=lambda b: None)
+    assert bar.ask("Shut down the PC in 30 seconds", timeout=0.01) is False
+    kinds = [bar.q.get()[0].kind for _ in range(2)]
+    assert kinds == ["ask", "result"]

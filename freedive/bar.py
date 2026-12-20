@@ -54,7 +54,7 @@ def result_state(outcome) -> State:
         if all(s.status == "done" for s in outcome.steps) and len(outcome.steps) <= 3:
             return State("result", " · ".join(strip_control(s.message) for s in outcome.steps), icon=icon, color=color)
         extra = [f"{ICON.get(s.status, ('?', MUTED))[0]} {strip_control(s.message)}" for s in outcome.steps[:-1]]
-        return State("result", strip_control(last.message), lines=extra[-3:], icon=icon, color=color)
+        return State("result", clip(last.message), lines=[clip(x) for x in extra[-3:]], icon=icon, color=color)
     if outcome.suggestions:
         return State("result", "Not sure what you meant.", "Did you mean: " + " | ".join(outcome.suggestions),
                      icon="?", color=AMBER)
@@ -62,8 +62,23 @@ def result_state(outcome) -> State:
                  icon="?", color=AMBER)
 
 
+# In the bar only a whole word counts: "ok" or "y" typed into another app by
+# accident must not approve anything.
+BAR_YES = {"yes", "haan"}
+MAX_TEXT = 120  # longest line the card shows; longer AI text is cut, so it can't cover the plan
+ARM_DELAY_MS = 600  # keys typed this soon after a question appears are ignored
+
+
 def is_yes(answer: str) -> bool:
-    return answer.strip().lower() in CONFIRM_WORDS
+    return answer.strip().lower() in BAR_YES
+
+
+def clip(text: str, limit: int = MAX_TEXT) -> str:
+    text = " ".join(strip_control(text).split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+assert BAR_YES <= CONFIRM_WORDS
 
 
 class Bar:
@@ -93,10 +108,10 @@ class Bar:
         """Show a card and wait for a typed answer. Anything but yes is no."""
         box: dict = {}
         done = threading.Event()
-        state = State("ask", strip_control(title), strip_control(why), [strip_control(x) for x in lines or []],
-                      icon="?", color=AMBER)
+        state = State("ask", clip(title), clip(why), [clip(x) for x in (lines or [])[:8]], icon="?", color=AMBER)
         self.q.put((state, (box, done)))
         if not done.wait(timeout):
+            self.q.put((State("result", "No answer, so not doing that.", icon="–", color=MUTED), None))
             return False
         return is_yes(box.get("answer", ""))
 
@@ -205,8 +220,8 @@ class TkView:  # pragma: no cover - needs a real screen; the windows-real CI job
         self.canvas.delete("all")
 
     def show(self, state: State, reply=None) -> None:
-        if self.reply is not None and state.kind != "ask":
-            # A new state while a question is open: treat the question as declined.
+        if self.reply is not None:
+            # Anything new while a question is open, even another question, declines it.
             self._answer("")
         self.state, self.reply = state, reply
         if self.hide_after is not None:
@@ -288,35 +303,49 @@ class TkView:  # pragma: no cover - needs a real screen; the windows-real CI job
 
     def _draw_card(self, state: State) -> None:
         c = self.canvas
-        n = len(state.lines)
-        h = 176 + (22 if state.detail else 0) + n * 24
-        self._place(h + 8)
-        self._rounded(4, 8, WIDTH - 4, h + 8, 18, fill=DEEP)
-        self._rounded(2, 2, WIDTH - 2, h + 2, 18, fill=AMBER)                # amber edge
-        self._rounded(3, 3, WIDTH - 3, h + 1, 17, fill=RAISED)
-        c.create_text(30, 34, text="?", fill=AMBER, font=self.f_icon)
-        c.create_text(52, 34, text=state.title, fill=TEXT, font=self.f_title, anchor="w", width=WIDTH - 80)
-        y = 58
+        # Text first, top-anchored, each block placed under the last one's real
+        # bottom edge, so long text pushes the card taller instead of overlapping.
+        c.create_text(30, 22, text="?", fill=AMBER, font=self.f_icon, anchor="n")
+        last = c.create_text(52, 20, text=state.title, fill=TEXT, font=self.f_title, anchor="nw", width=WIDTH - 80)
+        y = c.bbox(last)[3] + 8
         if state.detail:
-            c.create_text(52, y, text=state.detail, fill=TEXT2, font=self.f_small, anchor="w", width=WIDTH - 80)
-            y += 22
+            last = c.create_text(52, y, text=state.detail, fill=TEXT2, font=self.f_small, anchor="nw",
+                                 width=WIDTH - 80)
+            y = c.bbox(last)[3] + 8
         for i, line in enumerate(state.lines, 1):
-            c.create_text(52, y + 4, text=f"{i}. {line}", fill=TEXT, font=self.f_mono, anchor="w", width=WIDTH - 80)
-            y += 24
-        y += 14
-        self._rounded(52, y, WIDTH - 24, y + 48, 10, fill=DEEP)
-        c.create_text(70, y + 24, text="Type yes to go ahead:", fill=TEXT2, font=self.f_mono, anchor="w")
+            last = c.create_text(52, y, text=f"{i}. {line}", fill=TEXT, font=self.f_mono, anchor="nw",
+                                 width=WIDTH - 80)
+            y = c.bbox(last)[3] + 4
+        y += 12
+        c.create_text(70, y + 24, text="Type yes to go ahead:", fill=TEXT2, font=self.f_mono, anchor="w",
+                      tags="field")
         self.entry = self.tk.Entry(self.root, bg=DEEP, fg=TEXT, insertbackground=AMBER, relief="flat",
-                                   font=self.f_mono, highlightthickness=0, bd=0)
+                                   font=self.f_mono, highlightthickness=0, bd=0, state="disabled",
+                                   disabledbackground=DEEP)
         c.create_window(300, y + 24, window=self.entry, anchor="w", width=WIDTH - 340, height=28)
         c.create_text(52, y + 70, text="Anything else, or Esc, cancels. Freedive never takes a spoken yes.",
                       fill=MUTED, font=self.f_small, anchor="w")
+        h = y + 92
+        self._place(h + 8)
+        for item in (self._rounded_ids(52, y, WIDTH - 24, y + 48, 10, DEEP)
+                     + self._rounded_ids(3, 3, WIDTH - 3, h + 1, 17, RAISED)
+                     + self._rounded_ids(2, 2, WIDTH - 2, h + 2, 18, AMBER)
+                     + self._rounded_ids(4, 8, WIDTH - 4, h + 8, 18, DEEP)):
+            c.tag_lower(item)
         self.entry.bind("<Return>", lambda e: self._answer(self.entry.get()))
         self.entry.bind("<Escape>", lambda e: self._answer(""))
-        self.root.after(50, self._grab_focus)
+        # Keys already on their way to another app must not land in this box.
+        self.root.after(ARM_DELAY_MS, self._arm)
 
-    def _grab_focus(self) -> None:
-        if self.entry is not None:
+    def _rounded_ids(self, x1, y1, x2, y2, r, fill) -> list[int]:
+        before = set(self.canvas.find_all())
+        self._rounded(x1, y1, x2, y2, r, fill=fill)
+        return [i for i in self.canvas.find_all() if i not in before]
+
+    def _arm(self) -> None:
+        if self.entry is not None and self.state.kind == "ask":
+            self.entry.configure(state="normal")
+            self.entry.delete(0, "end")
             self.root.focus_force()
             self.entry.focus_force()
 
