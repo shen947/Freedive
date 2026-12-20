@@ -9,7 +9,7 @@
   <img alt="Offline by default" src="https://img.shields.io/badge/offline-by%20default-0b0d14?labelColor=11141c">
 </p>
 
-<p align="center"><b>Voice control for Windows that runs on your PC. You say it, it's done. Risky things ask first.</b></p>
+<p align="center"><b>The open-source alternative to OpenAI Skydive that runs offline on Windows.</b><br>You say it, it's done. Risky things ask first.</p>
 
 <p align="center">
   <img src="assets/freedive-hook.gif" width="480" alt="Freedive in motion: you hold Ctrl Alt Space and say open notepad and type meeting notes, and Notepad opens with the text typed. Volume badhao turns the volume up. Shut down asks for a typed yes, and stops when told no.">

@@ -141,3 +141,4 @@ footer { border-top: 1px solid var(--color-rule); padding-block: var(--space-2xl
 .skip:focus-visible { position: fixed; top: var(--space-sm); left: var(--space-sm); width: auto; height: auto; clip-path: none; padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-paper); border-radius: var(--radius-control); z-index: var(--z-toast); }
 
 @media (prefers-reduced-motion: reduce) { .replay video { animation: none; } }
+.disclaim { width: 100%; margin: 0; color: var(--color-muted); font-size: var(--text-xs); }
